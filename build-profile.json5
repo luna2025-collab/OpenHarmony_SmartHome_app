@@ -1,0 +1,57 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\Administrator\\.ohos\\config\\default_OpenHarmony_SmartHome_f_wvUkbdZwLjUQ6egGrJmhOn3KqYX0AtZGigWaSvKSI=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BEE6F10873CBD990492C87984AAED90ACA5878DB7EACB86C020164AA1282E6C0F3237AED5DD6547",
+          "profile": "C:\\Users\\Administrator\\.ohos\\config\\default_OpenHarmony_SmartHome_f_wvUkbdZwLjUQ6egGrJmhOn3KqYX0AtZGigWaSvKSI=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\Administrator\\.ohos\\config\\default_OpenHarmony_SmartHome_f_wvUkbdZwLjUQ6egGrJmhOn3KqYX0AtZGigWaSvKSI=.p12",
+          "storePassword": "0000001B184DB5EB01CDD43BF72B3411324F7DA8E9470912F074D331EF8FB733641BC63012579A26609928"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "targetSdkVersion": "6.0.2(22)",
+        "compatibleSdkVersion": "6.0.2(22)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "nativeCompiler": "BiSheng",
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug",
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

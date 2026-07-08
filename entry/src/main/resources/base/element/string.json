@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "智暖居家"
+    },
+    {
+      "name": "location_permission_reason",
+      "value": "用于获取您当前所在位置的天气信息"
+    },
+    {
+      "name": "internet_reason",
+      "value": "用于访问网络数据"
+    }
+  ]
+}
