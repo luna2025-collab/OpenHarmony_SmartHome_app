@@ -3,11 +3,14 @@
 import { router, promptAction } from '@kit.ArkUI';
 import { UserApi } from '../api/UserApi';
 import { HomeMemberApi } from '../api/HomeMemberApi';
-import { C } from '../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 
 @Entry
 @Component
 struct JoinHomePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State homeId: string = '';
   @State code: string = '';
   @State isSubmitting: boolean = false;
@@ -52,15 +55,15 @@ struct JoinHomePage {
             () => { this.codeFocus = false; }, InputType.Normal)
           if (this.errorMsg) {
             Row() {
-              Text('⚠').fontSize(12).fontColor(C.danger)
-              Text(this.errorMsg).fontSize(13).fontColor(C.danger).margin({ left: 6 })
+              Text('⚠').fontSize(12).fontColor(this.t().danger)
+              Text(this.errorMsg).fontSize(13).fontColor(this.t().danger).margin({ left: 6 })
             }.width('100%').padding({ left: 28, top: 4 })
           }
           Button(this.isSubmitting ? '加入中...' : '加入家庭')
             .width('88%').height(48)
             .fontSize(16).fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
-            .backgroundColor(this.isSubmitting ? C.woodSoft : C.wood)
+            .backgroundColor(this.isSubmitting ? this.t().woodSoft : this.t().wood)
             .borderRadius(24)
             .margin({ top: 28 })
             .enabled(!this.isSubmitting)
@@ -70,19 +73,19 @@ struct JoinHomePage {
       }
       .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text('加入家庭').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('加入家庭').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
@@ -91,24 +94,24 @@ struct JoinHomePage {
       Text('✉').fontSize(28)
       Column() {
         Text('输入房主提供的家庭 ID 与邀请码')
-          .fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+          .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Text('邀请码由房主在「成员管理」中生成,有效期 24 小时。')
-          .fontSize(12).fontColor(C.textSec).margin({ top: 6 })
+          .fontSize(12).fontColor(this.t().textSec).margin({ top: 6 })
       }
       .alignItems(HorizontalAlign.Start).margin({ left: 14 }).layoutWeight(1)
     }
     .width('100%').padding({ left: 20, right: 20, top: 16, bottom: 16 })
     .margin({ left: 16, right: 16 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   InputRow(label: string, value: string, onChange: (v: string) => void,
     focused: boolean, onFocus: () => void, onBlur: () => void, type: InputType) {
     Row() {
-      Text(label).fontSize(13).fontColor(C.textSec).width(96)
+      Text(label).fontSize(13).fontColor(this.t().textSec).width(96)
       TextInput({ text: value, placeholder: '请输入' })
-        .type(type).fontSize(15).fontColor(C.textPri)
+        .type(type).fontSize(15).fontColor(this.t().textPri)
         .layoutWeight(1)
         .backgroundColor(Color.Transparent).border({ width: 0 })
         .onChange(onChange)
@@ -116,8 +119,8 @@ struct JoinHomePage {
         .onBlur(onBlur)
     }
     .width('100%').height(54).borderRadius(14)
-    .backgroundColor(C.inputBg)
-    .border({ width: focused ? 1 : 0, color: C.gold })
+    .backgroundColor(this.t().inputBg)
+    .border({ width: focused ? 1 : 0, color: this.t().gold })
     .padding({ left: 16, right: 12 })
     .margin({ left: 28, right: 28, top: 14 })
   }

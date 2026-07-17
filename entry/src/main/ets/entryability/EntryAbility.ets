@@ -5,6 +5,7 @@ import { display, window } from '@kit.ArkUI';
 import { preferences } from '@kit.ArkData';
 import { HttpConfig } from '../net/HttpConfig';
 import { NetState } from '../common/NetState';
+import { ThemeMgr, DEFAULT_THEME } from '../common/DesignTokens';
 
 const DOMAIN = 0x0000;
 
@@ -35,6 +36,10 @@ export default class EntryAbility extends UIAbility {
     } catch (e) {
       console.warn('EntryAbility: 读取后端 URL 失败,使用默认');
     }
+
+    // 4. 恢复用户主题(必须在 loadContent 前完成,保证首帧即主题色)
+    AppStorage.setOrCreate<string>('app_theme', DEFAULT_THEME);
+    await ThemeMgr.restoreFromStorage(this.context);
   }
 
   onDestroy(): void {

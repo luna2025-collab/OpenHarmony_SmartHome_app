@@ -1,7 +1,7 @@
 // pages/mine/FAQPage.ets
 // 常见问题
 import { router } from '@kit.ArkUI';
-import { C } from '../../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 
 interface FAQItem {
   id: number;
@@ -13,6 +13,9 @@ interface FAQItem {
 @Entry
 @Component
 struct FAQPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State faqs: FAQItem[] = [
     {
       id: 1,
@@ -77,53 +80,53 @@ struct FAQPage {
       }
       .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text('常见问题').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('常见问题').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   HintBuilder() {
     Row() {
       Text('💡').fontSize(22)
-      Text('点击问题查看详细解答').fontSize(13).fontColor(C.textSec).margin({ left: 8 })
+      Text('点击问题查看详细解答').fontSize(13).fontColor(this.t().textSec).margin({ left: 8 })
     }
     .padding({ left: 18, top: 14, bottom: 14 })
     .margin({ left: 16, right: 16 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   FAQItemBuilder(f: FAQItem) {
     Column() {
       Row() {
-        Text(f.question).fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text(f.question).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
           .layoutWeight(1)
-        Text(f.isExpanded ? '−' : '+').fontSize(20).fontColor(C.wood)
+        Text(f.isExpanded ? '−' : '+').fontSize(20).fontColor(this.t().wood)
           .padding({ left: 12 })
       }
       .width('100%')
       .onClick(() => { this.toggle(f.id); })
 
       if (f.isExpanded) {
-        Text(f.answer).fontSize(13).fontColor(C.textSec)
+        Text(f.answer).fontSize(13).fontColor(this.t().textSec)
           .lineHeight(20)
           .padding({ top: 12 })
           .width('100%')
       }
     }
     .width('92%').padding({ left: 18, right: 18, top: 14, bottom: 14 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16, top: 10 })
   }
 }

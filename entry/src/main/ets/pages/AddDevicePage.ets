@@ -16,7 +16,7 @@ import { DeviceTypeApi } from '../api/DeviceTypeApi';
 import { GatewayApi } from '../api/GatewayApi';
 import { RoomApi } from '../api/RoomApi';
 import { UserApi, HomeItem } from '../api/UserApi';
-import { C, deviceTypeVisual } from '../common/DesignTokens';
+import { deviceTypeVisual, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { DeviceTypeVO, GatewayVO, RoomVO } from '../api/ApiTypes';
 import { friendlyErrorMessage } from '../common/NetState';
 import { emitDeviceChanged } from '../common/DeviceEvents';
@@ -45,6 +45,9 @@ const NAME_MAX_LEN: number = 30; // 设备名称最大字符数
 @Entry
 @Component
 struct AddDevicePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State roomId: number = 0;
   @State roomName: string = '';
   @State homeId: number = 0;
@@ -271,8 +274,8 @@ struct AddDevicePage {
           this.StatusSectionBuilder()
           if (this.errorMsg) {
             Row() {
-              Text('⚠').fontSize(12).fontColor(C.danger)
-              Text(this.errorMsg).fontSize(13).fontColor(C.danger).margin({ left: 6 })
+              Text('⚠').fontSize(12).fontColor(this.t().danger)
+              Text(this.errorMsg).fontSize(13).fontColor(this.t().danger).margin({ left: 6 })
                 .layoutWeight(1)
             }
             .width('100%').padding({ left: 28, right: 28, top: 8 })
@@ -281,7 +284,7 @@ struct AddDevicePage {
             .width('88%').height(48)
             .fontSize(16).fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
-            .backgroundColor(this.isSubmitting ? C.woodSoft : C.wood)
+            .backgroundColor(this.isSubmitting ? this.t().woodSoft : this.t().wood)
             .borderRadius(24)
             .margin({ top: 28, bottom: 32 })
             .enabled(!this.isSubmitting)
@@ -291,28 +294,28 @@ struct AddDevicePage {
       }
       .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
       Text(this.isEdit ? '编辑设备' : '添加设备').fontSize(18)
-        .fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        .fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   HeaderBuilder() {
     Column() {
       Text(this.getCurrentRoomName() ? `将设备添加到「${this.getCurrentRoomName()}」` : '添加一个新设备')
-        .fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
-      Text('请填写设备信息并选择类型').fontSize(12).fontColor(C.textSec).margin({ top: 4 })
+        .fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
+      Text('请填写设备信息并选择类型').fontSize(12).fontColor(this.t().textSec).margin({ top: 4 })
     }
     .width('100%').alignItems(HorizontalAlign.Center)
     .padding({ top: 8, bottom: 12 })
@@ -327,34 +330,34 @@ struct AddDevicePage {
         Image(this.status === 'on'
           ? deviceTypeVisual(this.selectedTypeId, this.selectedTypeCode).iconOn
           : deviceTypeVisual(this.selectedTypeId, this.selectedTypeCode).iconOff)
-          .width(30).height(30).fillColor(C.textPri)
+          .width(30).height(30).fillColor(this.t().textPri)
       }
       Column() {
         Text(this.name.trim() || '未命名设备')
           .fontSize(16).fontWeight(FontWeight.Medium)
-          .fontColor(this.name.trim() ? C.textPri : C.textTert)
+          .fontColor(this.name.trim() ? this.t().textPri : this.t().textTert)
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         Row() {
           if (this.selectedTypeId > 0) {
             Text(this.deviceTypes.find(t => t.id === this.selectedTypeId)?.name || '设备')
-              .fontSize(11).fontColor(C.textSec)
+              .fontSize(11).fontColor(this.t().textSec)
           } else {
-            Text('未选类型').fontSize(11).fontColor(C.textTert)
+            Text('未选类型').fontSize(11).fontColor(this.t().textTert)
           }
-          Text('  ·  ').fontSize(11).fontColor(C.textTert)
+          Text('  ·  ').fontSize(11).fontColor(this.t().textTert)
           if (this.roomId > 0) {
             Text(this.getCurrentRoomName() || '未选房间')
-              .fontSize(11).fontColor(C.textSec)
+              .fontSize(11).fontColor(this.t().textSec)
           } else {
-            Text('未选房间').fontSize(11).fontColor(C.textTert)
+            Text('未选房间').fontSize(11).fontColor(this.t().textTert)
           }
-          Text('  ·  ').fontSize(11).fontColor(C.textTert)
+          Text('  ·  ').fontSize(11).fontColor(this.t().textTert)
           Text(this.statusLabel(this.status))
-            .fontSize(11).fontColor(C.wood)
+            .fontSize(11).fontColor(this.t().wood)
           if (this.selectedGatewayId > 0) {
-            Text('  ·  ').fontSize(11).fontColor(C.textTert)
+            Text('  ·  ').fontSize(11).fontColor(this.t().textTert)
             Text(this.gateways.find(g => g.id === this.selectedGatewayId)?.type || '网关')
-              .fontSize(11).fontColor(C.textSec)
+              .fontSize(11).fontColor(this.t().textSec)
           }
         }
         .margin({ top: 4 })
@@ -362,7 +365,7 @@ struct AddDevicePage {
       .alignItems(HorizontalAlign.Start).margin({ left: 14 }).layoutWeight(1)
     }
     .width('92%').padding({ left: 14, right: 14, top: 12, bottom: 12 })
-    .borderRadius(14).backgroundColor(C.cardWhite)
+    .borderRadius(14).backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16, top: 4, bottom: 12 })
   }
 
@@ -382,30 +385,30 @@ struct AddDevicePage {
   NameInputBuilder() {
     Column() {
       Row() {
-        Text('设备名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri).layoutWeight(1)
+        Text('设备名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri).layoutWeight(1)
         Text(this.name.length + '/' + NAME_MAX_LEN)
-          .fontSize(11).fontColor(this.name.length > NAME_MAX_LEN ? C.danger : C.textTert)
+          .fontSize(11).fontColor(this.name.length > NAME_MAX_LEN ? this.t().danger : this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 8, bottom: 8 })
       Row() {
         Text('✨').fontSize(18).margin({ right: 10 })
         TextInput({ placeholder: '例如:客厅主灯', text: this.name })
-          .placeholderColor(C.woodSoft)
-          .fontSize(15).fontColor(C.textPri)
+          .placeholderColor(this.t().woodSoft)
+          .fontSize(15).fontColor(this.t().textPri)
           .maxLength(NAME_MAX_LEN).layoutWeight(1)
           .backgroundColor(Color.Transparent).border({ width: 0 })
           .onChange((v: string) => { this.name = v; })
           .onFocus(() => { this.nameFocus = true; })
           .onBlur(() => { this.nameFocus = false; })
         if (this.name.length > 0) {
-          Text('×').fontSize(18).fontColor(C.textTert)
+          Text('×').fontSize(18).fontColor(this.t().textTert)
             .padding({ left: 6, right: 4 })
             .onClick(() => { this.name = ''; })
         }
       }
       .width('100%').height(54).borderRadius(14)
-      .backgroundColor(C.cardWhite)
-      .border({ width: this.nameFocus ? 1 : 0, color: C.gold })
+      .backgroundColor(this.t().cardWhite)
+      .border({ width: this.nameFocus ? 1 : 0, color: this.t().gold })
       .padding({ left: 16, right: 12 })
     }
     .width('100%').padding({ left: 28, right: 28 })
@@ -415,11 +418,11 @@ struct AddDevicePage {
   TypeSectionBuilder() {
     Column() {
       Row() {
-        Text('设备类型').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text('设备类型').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Blank()
         Text(this.isLoadingTypes ? '加载中…' :
           (this.deviceTypes.length > 0 ? `共 ${this.deviceTypes.length} 种` : '暂无类型'))
-          .fontSize(12).fontColor(C.textSec)
+          .fontSize(12).fontColor(this.t().textSec)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -428,11 +431,11 @@ struct AddDevicePage {
       } else if (this.deviceTypes.length === 0) {
         Column() {
           Text('📦').fontSize(40).opacity(0.5)
-          Text('暂无设备类型').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
-          Text('请先在管理后台添加').fontSize(12).fontColor(C.textTert).margin({ top: 4 })
+          Text('暂无设备类型').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('请先在管理后台添加').fontSize(12).fontColor(this.t().textTert).margin({ top: 4 })
         }
         .width('100%').padding(30)
-        .borderRadius(16).backgroundColor(C.cardWhite)
+        .borderRadius(16).backgroundColor(this.t().cardWhite)
         .alignItems(HorizontalAlign.Center)
       } else {
         Grid() {
@@ -442,17 +445,17 @@ struct AddDevicePage {
                 Image(this.selectedTypeId === t.id
                   ? deviceTypeVisual(t.id, t.code).iconOn
                   : deviceTypeVisual(t.id, t.code).iconOff)
-                  .width(34).height(34).fillColor(this.selectedTypeId === t.id ? C.wood : C.textSec)
+                  .width(34).height(34).fillColor(this.selectedTypeId === t.id ? this.t().wood : this.t().textSec)
                 Text(t.name).fontSize(12)
-                  .fontColor(this.selectedTypeId === t.id ? C.wood : C.textSec)
+                  .fontColor(this.selectedTypeId === t.id ? this.t().wood : this.t().textSec)
                   .margin({ top: 4 })
               }
               .width('100%').height(78)
               .borderRadius(14)
-              .backgroundColor(this.selectedTypeId === t.id ? C.woodLight : C.cardWhite)
+              .backgroundColor(this.selectedTypeId === t.id ? this.t().woodLight : this.t().cardWhite)
               .border({
                 width: this.selectedTypeId === t.id ? 1.5 : 0,
-                color: C.gold
+                color: this.t().gold
               })
               .justifyContent(FlexAlign.Center)
               .alignItems(HorizontalAlign.Center)
@@ -472,12 +475,12 @@ struct AddDevicePage {
   RoomSectionBuilder() {
     Column() {
       Row() {
-        Text('所属房间').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
-        Text(' *').fontSize(14).fontColor(C.danger)
+        Text('所属房间').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
+        Text(' *').fontSize(14).fontColor(this.t().danger)
         Blank()
         Text(this.isLoadingRooms ? '加载中…' :
           (this.rooms.length > 0 ? `共 ${this.rooms.length} 个` : '暂无可用房间'))
-          .fontSize(12).fontColor(this.rooms.length === 0 && !this.isLoadingRooms ? C.danger : C.textSec)
+          .fontSize(12).fontColor(this.rooms.length === 0 && !this.isLoadingRooms ? this.t().danger : this.t().textSec)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -487,12 +490,12 @@ struct AddDevicePage {
         // 无房间:阻止提交,引导用户先创建
         Column() {
           Text('🏠').fontSize(40).opacity(0.5)
-          Text('暂无可用房间').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
-          Text('请先在「房间管理」中创建房间').fontSize(12).fontColor(C.textTert)
+          Text('暂无可用房间').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('请先在「房间管理」中创建房间').fontSize(12).fontColor(this.t().textTert)
             .margin({ top: 4 }).textAlign(TextAlign.Center)
           Button('前往房间管理')
             .height(36).fontSize(13).fontWeight(FontWeight.Medium)
-            .fontColor('#FFFFFF').backgroundColor(C.wood)
+            .fontColor('#FFFFFF').backgroundColor(this.t().wood)
             .borderRadius(18).padding({ left: 20, right: 20 })
             .margin({ top: 14 })
             .onClick(() => {
@@ -500,7 +503,7 @@ struct AddDevicePage {
             })
         }
         .width('100%').padding(24)
-        .borderRadius(16).backgroundColor(C.cardWhite)
+        .borderRadius(16).backgroundColor(this.t().cardWhite)
         .alignItems(HorizontalAlign.Center)
       } else {
         Scroll() {
@@ -521,14 +524,14 @@ struct AddDevicePage {
   @Builder
   RoomChip(label: string, id: number) {
     Text(label).fontSize(12)
-      .fontColor(this.roomId === id ? '#FFFFFF' : C.textSec)
+      .fontColor(this.roomId === id ? '#FFFFFF' : this.t().textSec)
       .fontWeight(this.roomId === id ? FontWeight.Medium : FontWeight.Normal)
       .padding({ left: 12, right: 12, top: 7, bottom: 7 })
-      .backgroundColor(this.roomId === id ? C.wood : C.cardWhite)
+      .backgroundColor(this.roomId === id ? this.t().wood : this.t().cardWhite)
       .borderRadius(16)
       .border({
         width: this.roomId === id ? 1 : 0,
-        color: C.gold
+        color: this.t().gold
       })
       .margin({ right: 8 })
       .onClick(() => {
@@ -542,12 +545,12 @@ struct AddDevicePage {
   GatewaySectionBuilder() {
     Column() {
       Row() {
-        Text('所属网关').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
-        Text(' *').fontSize(14).fontColor(C.danger)
+        Text('所属网关').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
+        Text(' *').fontSize(14).fontColor(this.t().danger)
         Blank()
         Text(this.isLoadingGateways ? '加载中…' :
           (this.gateways.length > 0 ? `共 ${this.gateways.length} 个` : '暂无可用网关'))
-          .fontSize(12).fontColor(this.gateways.length === 0 && !this.isLoadingGateways ? C.danger : C.textSec)
+          .fontSize(12).fontColor(this.gateways.length === 0 && !this.isLoadingGateways ? this.t().danger : this.t().textSec)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -557,12 +560,12 @@ struct AddDevicePage {
         // 网关为空:阻止提交,引导用户先添加
         Column() {
           Text('📡').fontSize(40).opacity(0.5)
-          Text('暂无可用网关').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
-          Text('设备必须绑定到一个网关才能添加').fontSize(12).fontColor(C.textTert)
+          Text('暂无可用网关').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('设备必须绑定到一个网关才能添加').fontSize(12).fontColor(this.t().textTert)
             .margin({ top: 4 }).textAlign(TextAlign.Center)
           Button('前往添加网关')
             .height(36).fontSize(13).fontWeight(FontWeight.Medium)
-            .fontColor('#FFFFFF').backgroundColor(C.wood)
+            .fontColor('#FFFFFF').backgroundColor(this.t().wood)
             .borderRadius(18).padding({ left: 20, right: 20 })
             .margin({ top: 14 })
             .onClick(() => {
@@ -573,7 +576,7 @@ struct AddDevicePage {
             })
         }
         .width('100%').padding(24)
-        .borderRadius(16).backgroundColor(C.cardWhite)
+        .borderRadius(16).backgroundColor(this.t().cardWhite)
         .alignItems(HorizontalAlign.Center)
       } else {
         Scroll() {
@@ -594,14 +597,14 @@ struct AddDevicePage {
   @Builder
   GatewayChip(label: string, id: number) {
     Text(label).fontSize(12)
-      .fontColor(this.selectedGatewayId === id ? '#FFFFFF' : C.textSec)
+      .fontColor(this.selectedGatewayId === id ? '#FFFFFF' : this.t().textSec)
       .fontWeight(this.selectedGatewayId === id ? FontWeight.Medium : FontWeight.Normal)
       .padding({ left: 12, right: 12, top: 7, bottom: 7 })
-      .backgroundColor(this.selectedGatewayId === id ? C.wood : C.cardWhite)
+      .backgroundColor(this.selectedGatewayId === id ? this.t().wood : this.t().cardWhite)
       .borderRadius(16)
       .border({
         width: this.selectedGatewayId === id ? 1 : 0,
-        color: C.gold
+        color: this.t().gold
       })
       .margin({ right: 8 })
       .onClick(() => { this.selectedGatewayId = id; })
@@ -612,9 +615,9 @@ struct AddDevicePage {
   StatusSectionBuilder() {
     Column() {
       Row() {
-        Text('初始状态').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text('初始状态').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Blank()
-        Text(this.statusLabel(this.status)).fontSize(12).fontColor(C.wood)
+        Text(this.statusLabel(this.status)).fontSize(12).fontColor(this.t().wood)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -635,14 +638,14 @@ struct AddDevicePage {
   @Builder
   StatusChip(label: string, value: DeviceStatus) {
     Text(label).fontSize(13)
-      .fontColor(this.status === value ? '#FFFFFF' : C.textSec)
+      .fontColor(this.status === value ? '#FFFFFF' : this.t().textSec)
       .fontWeight(this.status === value ? FontWeight.Medium : FontWeight.Normal)
       .padding({ left: 18, right: 18, top: 8, bottom: 8 })
       .borderRadius(18)
-      .backgroundColor(this.status === value ? C.wood : C.cardWhite)
+      .backgroundColor(this.status === value ? this.t().wood : this.t().cardWhite)
       .border({
         width: this.status === value ? 1 : 0,
-        color: C.gold
+        color: this.t().gold
       })
       .margin({ right: 10 })
       .onClick(() => { this.status = value; })
@@ -654,7 +657,7 @@ struct AddDevicePage {
     Row() {
       ForEach([0, 1, 2, 3], () => {
         Column().width(60).height(78)
-          .borderRadius(14).backgroundColor(C.cardDark)
+          .borderRadius(14).backgroundColor(this.t().cardDark)
           .margin({ right: 10 })
       }, (i: number) => `sk_${i}`)
     }

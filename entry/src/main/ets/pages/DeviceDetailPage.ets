@@ -3,7 +3,7 @@
 import { router, promptAction } from '@kit.ArkUI';
 import { DeviceApi } from '../api/DeviceApi';
 import { CommandApi } from '../api/CommandApi';
-import { C, deviceVisual, deviceTypeLabel } from '../common/DesignTokens';
+import { deviceVisual, deviceTypeLabel, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { DeviceVO, CommandVO, DeviceDataVO } from '../api/ApiTypes';
 
 interface DetailParams {
@@ -15,6 +15,9 @@ interface DetailParams {
 @Entry
 @Component
 struct DeviceDetailPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State deviceId: number = 0;
   @State deviceName: string = '设备';
   @State deviceType: string = '';
@@ -74,6 +77,12 @@ struct DeviceDetailPage {
     } catch (err) {
       console.error(`DeviceDetailPage: 读取数据失败 - ${JSON.stringify(err)}`);
     }
+    try {
+      const data: DeviceDataVO = await this.deviceApi.getElectricityMeter(this.deviceId, commandId);
+      this.sensorData = data.data;
+    } catch (err) {
+      console.error(`DeviceDetailPage: 读取数据失败 - ${JSON.stringify(err)}`);
+    }
   }
 
   build() {
@@ -81,8 +90,8 @@ struct DeviceDetailPage {
       this.TitleBarBuilder()
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -98,19 +107,19 @@ struct DeviceDetailPage {
         .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
       }
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text(this.deviceName).fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text(this.deviceName).fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
@@ -119,24 +128,24 @@ struct DeviceDetailPage {
       Stack({ alignContent: Alignment.Center }) {
         Circle().width(88).height(88).fill(deviceVisual(this.deviceType).bg)
         Image(this.device && this.device.status === 'on' ? deviceVisual(this.deviceType).iconOn : deviceVisual(this.deviceType).iconOff)
-          .width(50).height(50).fillColor(C.textPri)
+          .width(50).height(50).fillColor(this.t().textPri)
       }
       Text(this.deviceName).fontSize(20).fontWeight(FontWeight.Bold)
-        .fontColor(C.textPri).margin({ top: 12 })
-      Text(deviceTypeLabel(this.deviceType)).fontSize(12).fontColor(C.textSec)
+        .fontColor(this.t().textPri).margin({ top: 12 })
+      Text(deviceTypeLabel(this.deviceType)).fontSize(12).fontColor(this.t().textSec)
         .padding({ left: 10, right: 10, top: 3, bottom: 3 })
-        .backgroundColor(C.cardDark).borderRadius(10)
+        .backgroundColor(this.t().cardDark).borderRadius(10)
         .margin({ top: 6 })
     }
     .width('92%').padding({ top: 24, bottom: 24 })
     .borderRadius(20)
     .linearGradient({
       direction: GradientDirection.Top,
-      colors: [[C.cardWhite, 0.0], [C.cardWhiteWarm, 1.0]]
+      colors: [[this.t().cardWhite, 0.0], [this.t().cardWhiteWarm, 1.0]]
     })
     .margin({ left: 16, right: 16 })
     .alignItems(HorizontalAlign.Center)
-    .shadow({ radius: 16, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+    .shadow({ radius: 16, color: this.t().shadowLight, offsetX: 0, offsetY: 4 })
   }
 
   @Builder
@@ -144,23 +153,23 @@ struct DeviceDetailPage {
     if (this.sensorData) {
       Column() {
         Row() {
-          Column().width(14).height(2).backgroundColor(C.gold)
+          Column().width(14).height(2).backgroundColor(this.t().gold)
             .borderRadius(1).margin({ right: 8 })
-          Text('实时数据').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+          Text('实时数据').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri).letterSpacing(1)
         }
         .width('100%').padding({ left: 4, bottom: 10 })
 
         Column() {
           ForEach(this.getSensorEntries(), (entry: [string, string]) => {
             Row() {
-              Text(entry[0]).fontSize(14).fontColor(C.textSec).layoutWeight(1)
-              Text(entry[1]).fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+              Text(entry[0]).fontSize(14).fontColor(this.t().textSec).layoutWeight(1)
+              Text(entry[1]).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
             }
             .width('100%').padding({ top: 8, bottom: 8 })
           }, (entry: [string, string]) => entry[0])
         }
         .width('100%').padding({ left: 16, right: 16, top: 8, bottom: 8 })
-        .borderRadius(16).backgroundColor(C.cardWhite)
+        .borderRadius(16).backgroundColor(this.t().cardWhite)
       }
       .width('92%').margin({ left: 16, right: 16, top: 12 })
     }
@@ -182,19 +191,19 @@ struct DeviceDetailPage {
   CommandListBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('可执行指令').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+        Text('可执行指令').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri).letterSpacing(1)
         Blank()
-        Text(this.isExecuting ? '执行中…' : '').fontSize(12).fontColor(C.wood)
+        Text(this.isExecuting ? '执行中…' : '').fontSize(12).fontColor(this.t().wood)
       }
       .width('100%').padding({ left: 4, top: 16, bottom: 10 })
 
       if (this.commands.length === 0) {
         Column() {
           Text('🎮').fontSize(40).opacity(0.5)
-          Text('暂无可用指令').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
-          Text('请联系房主添加设备指令').fontSize(12).fontColor(C.textTert).margin({ top: 4 })
+          Text('暂无可用指令').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('请联系房主添加设备指令').fontSize(12).fontColor(this.t().textTert).margin({ top: 4 })
         }
         .width('100%').padding(30)
         .alignItems(HorizontalAlign.Center)
@@ -205,7 +214,7 @@ struct DeviceDetailPage {
       }
     }
     .width('92%').borderRadius(16)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .padding({ top: 14, bottom: 6 })
     .margin({ left: 16, right: 16, top: 12 })
   }
@@ -214,15 +223,15 @@ struct DeviceDetailPage {
   CommandCardBuilder(cmd: CommandVO, isLast: boolean) {
     Row() {
       Column() {
-        Text(cmd.description || cmd.command).fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text(cmd.description || cmd.command).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Text(`code: ${cmd.command} → ${cmd.resultStatus || '?'}`)
-          .fontSize(11).fontColor(C.textSec).margin({ top: 3 })
+          .fontSize(11).fontColor(this.t().textSec).margin({ top: 3 })
       }
       .alignItems(HorizontalAlign.Start).layoutWeight(1)
       Button('执行')
         .height(32).fontSize(12)
         .fontColor('#FFFFFF')
-        .backgroundColor(C.wood)
+        .backgroundColor(this.t().wood)
         .borderRadius(16)
         .padding({ left: 14, right: 14 })
         .enabled(!this.isExecuting)
@@ -230,7 +239,7 @@ struct DeviceDetailPage {
     }
     .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
     if (!isLast) {
-      Row().width('100%').height(0.5).backgroundColor(C.border).margin({ left: 16, right: 16 })
+      Row().width('100%').height(0.5).backgroundColor(this.t().border).margin({ left: 16, right: 16 })
     }
   }
 }

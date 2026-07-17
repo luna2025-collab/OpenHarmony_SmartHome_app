@@ -10,7 +10,7 @@ import { UserApi, HomeItem } from '../api/UserApi';
 import { RoomApi } from '../api/RoomApi';
 import { DeviceApi } from '../api/DeviceApi';
 import { HomeMemberApi } from '../api/HomeMemberApi';
-import { C, deviceTypeVisual, roleLabel } from '../common/DesignTokens';
+import { deviceTypeVisual, roleLabel, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { RoomVO, DeviceVO, HomeMemberVO, DeviceStatisticsVO } from '../api/ApiTypes';
 import { NetErrorBanner } from '../components/NetErrorBanner';
 import { SMART_SCENE_PRESETS, SmartScenePreset } from '../common/SmartScenePresets';
@@ -77,6 +77,9 @@ class RoomNavParams {
 @Entry
 @Component
 export struct HomePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @StorageProp('currentBreakpoint') currentBreakpoint: string = 'sm';
   @StorageLink('global_token') globalToken: string = '';
   // ---- 家庭 ----
@@ -522,7 +525,7 @@ export struct HomePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
 
@@ -530,44 +533,44 @@ export struct HomePage {
   TopBarBuilder() {
     Row() {
       Row() {
-        Column().width(2).height(14).backgroundColor(C.gold)
+        Column().width(2).height(14).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
         Text(this.families[this.currentFamilyIndex]?.name || '智能家居')
           .fontSize(19).fontWeight(FontWeight.Bold)
-          .fontColor(C.textPri).letterSpacing(0.5)
+          .fontColor(this.t().textPri).letterSpacing(0.5)
         if (this.families[this.currentFamilyIndex]?.address) {
           Text(this.families[this.currentFamilyIndex].address)
-            .fontSize(11).fontColor(C.textSec)
+            .fontSize(11).fontColor(this.t().textSec)
             .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .margin({ left: 8 })
         }
         Image($r('sys.media.ohos_ic_public_arrow_down'))
-          .width(14).height(14).fillColor(C.textSec).margin({ left: 6 })
+          .width(14).height(14).fillColor(this.t().textSec).margin({ left: 6 })
       }
       .padding({ left: 4, right: 10, top: 6, bottom: 6 })
       .borderRadius(14)
       .onClick(() => { toggleFamilyDropdown(this); })
 
       Image($r('sys.media.ohos_ic_public_edit'))
-        .width(16).height(16).fillColor(C.textSec).margin({ left: 6 })
+        .width(16).height(16).fillColor(this.t().textSec).margin({ left: 6 })
         .onClick(() => { navigateHomeEdit(this); })
 
       Blank()
 
       Row() {
         if (this.weather.isLoading) {
-          Text('…').fontSize(13).fontColor(C.textSec).opacity(0.5)
+          Text('…').fontSize(13).fontColor(this.t().textSec).opacity(0.5)
         } else if (this.weather.loadFailed) {
-          Text('--°').fontSize(13).fontColor(C.textSec).opacity(0.5)
+          Text('--°').fontSize(13).fontColor(this.t().textSec).opacity(0.5)
         } else {
           Text(this.getWeatherEmoji()).fontSize(15)
           Text(this.weather.condition + ' ' + this.weather.temperature + '°')
-            .fontSize(13).fontColor(C.textSec).margin({ left: 4 })
+            .fontSize(13).fontColor(this.t().textSec).margin({ left: 4 })
         }
       }
 
       Image($r('sys.media.ohos_ic_public_add'))
-        .width(24).height(24).fillColor(C.textPri)
+        .width(24).height(24).fillColor(this.t().textPri)
         .margin({ left: 16 })
         .onClick(() => { router.pushUrl({ url: 'pages/RoomManagePage' }); })
     }
@@ -591,14 +594,14 @@ export struct HomePage {
     Column() {
       Text(label).fontSize(17)
         .fontWeight(this.activeSubTab === index ? FontWeight.Bold : FontWeight.Normal)
-        .fontColor(this.activeSubTab === index ? C.textPri : C.textSec)
+        .fontColor(this.activeSubTab === index ? this.t().textPri : this.t().textSec)
         .letterSpacing(1)
         .padding({ left: 4, right: 4, top: 6, bottom: 6 })
       if (this.activeSubTab === index) {
         Row().width(20).height(2).borderRadius(1)
           .linearGradient({
             direction: GradientDirection.Left,
-            colors: [[C.goldSoft, 0.0], [C.gold, 0.5], [C.goldSoft, 1.0]]
+            colors: [[this.t().goldSoft, 0.0], [this.t().gold, 0.5], [this.t().goldSoft, 1.0]]
           })
           .margin({ top: 6 })
       } else {
@@ -653,10 +656,10 @@ export struct HomePage {
   SmartSceneQuickBar() {
     Column() {
       Row() {
-        Column().width(16).height(2).backgroundColor(C.gold).borderRadius(1).margin({ right: 8 })
-        Text('智能场景').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+        Column().width(16).height(2).backgroundColor(this.t().gold).borderRadius(1).margin({ right: 8 })
+        Text('智能场景').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri).letterSpacing(1)
         Blank()
-        Text('全部 ›').fontSize(12).fontColor(C.wood)
+        Text('全部 ›').fontSize(12).fontColor(this.t().wood)
       }
       .width('100%')
       .padding({ left: 4, right: 4, top: 12, bottom: 8 })
@@ -689,7 +692,7 @@ export struct HomePage {
         Circle().width(44).height(44).fill(preset.bg)
         Text(preset.emoji).fontSize(22)
       }
-      Text(preset.name).fontSize(11).fontColor(C.textPri)
+      Text(preset.name).fontSize(11).fontColor(this.t().textPri)
         .margin({ top: 6 })
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
     }
@@ -708,21 +711,21 @@ export struct HomePage {
         .width('100%').height(1.5)
         .linearGradient({
           direction: GradientDirection.Left,
-          colors: [[0x00000000, 0.0], [C.gold, 0.5], [0x00000000, 1.0]]
+          colors: [[0x00000000, 0.0], [this.t().gold, 0.5], [0x00000000, 1.0]]
         })
         .opacity(0.5)
 
       Row() {
         Stack({ alignContent: Alignment.Center }) {
-          Circle().width(46).height(46).fill(C.cardDark)
+          Circle().width(46).height(46).fill(this.t().cardDark)
           Text(this.getRoomEmoji(room.type)).fontSize(22)
         }
         Column() {
           Row() {
             Text(room.name).fontSize(18).fontWeight(FontWeight.Bold)
-              .fontColor(C.textPri).letterSpacing(0.5)
+              .fontColor(this.t().textPri).letterSpacing(0.5)
             Text(room.onlineCount + '/' + room.deviceCount + ' 在线')
-              .fontSize(11).fontColor(C.textSec).margin({ left: 10 })
+              .fontSize(11).fontColor(this.t().textSec).margin({ left: 10 })
           }
           if (room.envTemp !== undefined) {
             Row() {
@@ -734,7 +737,7 @@ export struct HomePage {
             }.margin({ top: 6 })
           } else {
             Text('点击查看设备与环境数据')
-              .fontSize(11).fontColor(C.textSec).margin({ top: 6 })
+              .fontSize(11).fontColor(this.t().textSec).margin({ top: 6 })
           }
         }
         .alignItems(HorizontalAlign.Start)
@@ -742,23 +745,23 @@ export struct HomePage {
         .layoutWeight(1)
 
         Image($r('sys.media.ohos_ic_public_arrow_right'))
-          .width(18).height(18).fillColor(C.gold).opacity(0.8)
+          .width(18).height(18).fillColor(this.t().gold).opacity(0.8)
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
       .onClick(() => { openRoomDetailOuter(this, room); })
       .margin({ top: 18 })
 
-      Row().width('100%').height(0.5).backgroundColor(C.border)
+      Row().width('100%').height(0.5).backgroundColor(this.t().border)
         .margin({ top: 16, bottom: 16 })
 
       Flex({ wrap: FlexWrap.Wrap }) {
         if (this.hasRoomLights(room.id)) {
           this.QuickActionBtn('💡', this.areRoomLightsAllOn(room.id) ? '灯全关' : '灯全开',
-            this.areRoomLightsAllOn(room.id), C.wood,
+            this.areRoomLightsAllOn(room.id), this.t().wood,
             () => { toggleRoomLightsOuter(this, room.id); })
         }
-        this.QuickActionBtn('📱', '设备', false, C.gold,
+        this.QuickActionBtn('📱', '设备', false, this.t().gold,
           () => { setActiveSubTab(this, 1); })
       }
       .width('100%')
@@ -767,9 +770,9 @@ export struct HomePage {
     .borderRadius(20)
     .linearGradient({
       direction: GradientDirection.Top,
-      colors: [[C.cardWhite, 0.0], [C.cardWhiteWarm, 1.0]]
+      colors: [[this.t().cardWhite, 0.0], [this.t().cardWhiteWarm, 1.0]]
     })
-    .shadow({ radius: 20, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+    .shadow({ radius: 20, color: this.t().shadowLight, offsetX: 0, offsetY: 4 })
   }
 
   toggleRoomLights(roomId: number, turnOn: boolean) {
@@ -797,10 +800,10 @@ export struct HomePage {
     Row() {
       Text(emoji).fontSize(11)
       Text(value).fontSize(11).fontWeight(FontWeight.Medium)
-        .fontColor(C.textSec).margin({ left: 3 })
+        .fontColor(this.t().textSec).margin({ left: 3 })
     }
     .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-    .backgroundColor(C.cardDark).borderRadius(8)
+    .backgroundColor(this.t().cardDark).borderRadius(8)
     .margin({ right: 6 })
   }
 
@@ -812,7 +815,7 @@ export struct HomePage {
         .backgroundColor(isActive ? '#ae8d5a' : '#f0ece3')
         .textAlign(TextAlign.Center)
       Text(label).fontSize(10)
-        .fontColor(isActive ? activeColor : C.textSec)
+        .fontColor(isActive ? activeColor : this.t().textSec)
         .fontWeight(isActive ? FontWeight.Medium : FontWeight.Normal)
         .margin({ top: 4 })
     }
@@ -855,11 +858,11 @@ export struct HomePage {
   DeviceGroupBuilder(room: Room, devs: DeviceVO[]) {
     Column() {
       Row() {
-        Column().width(2).height(13).backgroundColor(C.gold)
+        Column().width(2).height(13).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
         Text(room.name).fontSize(15).fontWeight(FontWeight.Bold)
-          .fontColor(C.textPri).letterSpacing(0.5)
-        Text(devs.length + ' 个设备').fontSize(11).fontColor(C.textSec).margin({ left: 8 })
+          .fontColor(this.t().textPri).letterSpacing(0.5)
+        Text(devs.length + ' 个设备').fontSize(11).fontColor(this.t().textSec).margin({ left: 8 })
       }
       .width('100%').padding({ left: 20, bottom: 10 })
 
@@ -884,17 +887,17 @@ export struct HomePage {
         Image(d.status === 'on'
           ? deviceTypeVisual(d.typeId, d.typeName).iconOn
           : deviceTypeVisual(d.typeId, d.typeName).iconOff)
-          .width(24).height(24).fillColor(C.textPri)
+          .width(24).height(24).fillColor(this.t().textPri)
       }
       Column() {
         Text(d.name).fontSize(13).fontWeight(FontWeight.Medium)
-          .fontColor(C.textPri)
+          .fontColor(this.t().textPri)
           .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         Row() {
           Circle({ width: 5, height: 5 })
-            .fill(d.status === 'on' ? C.forest : C.woodSoft)
+            .fill(d.status === 'on' ? this.t().forest : this.t().woodSoft)
           Text(d.status === 'on' ? '已开启' : (d.status === 'off' ? '已关闭' : '未知'))
-            .fontSize(11).fontColor(d.status === 'on' ? C.forest : C.textSec)
+            .fontSize(11).fontColor(d.status === 'on' ? this.t().forest : this.t().textSec)
             .margin({ left: 5 })
         }.margin({ top: 3 })
       }
@@ -903,7 +906,7 @@ export struct HomePage {
       .layoutWeight(1)
 
       Toggle({ type: ToggleType.Switch, isOn: d.status === 'on' })
-        .selectedColor(C.forest)
+        .selectedColor(this.t().forest)
         .width(38).height(22)
         .enabled(d.status === 'on' || d.status === 'off')
         .onChange(() => { toggleDeviceOuter(this, d); })
@@ -911,8 +914,8 @@ export struct HomePage {
     .width('100%')
     .padding({ left: 14, right: 14, top: 14, bottom: 14 })
     .borderRadius(16)
-    .backgroundColor(C.cardWhite)
-    .shadow({ radius: 12, color: C.shadowLight, offsetX: 0, offsetY: 2 })
+    .backgroundColor(this.t().cardWhite)
+    .shadow({ radius: 12, color: this.t().shadowLight, offsetX: 0, offsetY: 2 })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -930,12 +933,12 @@ export struct HomePage {
     Scroll() {
       Column() {
         // 顶部装饰 + 家庭名
-        Row().width(48).height(1.5).backgroundColor(C.gold)
+        Row().width(48).height(1.5).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ top: 4, bottom: 18 })
         Text('🏠').fontSize(40)
         Text(this.families[this.currentFamilyIndex].name).fontSize(22).fontWeight(FontWeight.Bold)
-          .fontColor(C.textPri).letterSpacing(1).margin({ top: 10 })
-        Text('欢迎回家').fontSize(13).fontColor(C.textSec)
+          .fontColor(this.t().textPri).letterSpacing(1).margin({ top: 10 })
+        Text('欢迎回家').fontSize(13).fontColor(this.t().textSec)
           .letterSpacing(2).margin({ top: 4 })
 
         // 设备统计:在线 / 运行中 / 总设备 (走 GET /devices/statistics 后端统计)
@@ -961,8 +964,8 @@ export struct HomePage {
           }
           .width('92%')
           .borderRadius(16)
-          .backgroundColor(C.cardWhite)
-          .shadow({ radius: 12, color: C.shadowLight, offsetX: 0, offsetY: 2 })
+          .backgroundColor(this.t().cardWhite)
+          .shadow({ radius: 12, color: this.t().shadowLight, offsetX: 0, offsetY: 2 })
         }
 
         // 房间概况
@@ -977,8 +980,8 @@ export struct HomePage {
           }
           .width('92%')
           .borderRadius(16)
-          .backgroundColor(C.cardWhite)
-          .shadow({ radius: 12, color: C.shadowLight, offsetX: 0, offsetY: 2 })
+          .backgroundColor(this.t().cardWhite)
+          .shadow({ radius: 12, color: this.t().shadowLight, offsetX: 0, offsetY: 2 })
         }
 
         Blank().height(24)
@@ -993,13 +996,13 @@ export struct HomePage {
   EmptySub(emoji: string, title: string, hint: string) {
     Column() {
       Text(emoji).fontSize(36).opacity(0.5)
-      Text(title).fontSize(13).fontColor(C.textSec).margin({ top: 6 })
-      Text(hint).fontSize(11).fontColor(C.textTert).margin({ top: 3 })
+      Text(title).fontSize(13).fontColor(this.t().textSec).margin({ top: 6 })
+      Text(hint).fontSize(11).fontColor(this.t().textTert).margin({ top: 3 })
     }
     .width('92%')
     .padding(24)
     .borderRadius(16)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -1010,30 +1013,30 @@ export struct HomePage {
         if (m.avatar) {
           Image(m.avatar).width(40).height(40).borderRadius(20).objectFit(ImageFit.Cover)
         } else {
-          Circle().width(40).height(40).fill(C.wood)
+          Circle().width(40).height(40).fill(this.t().wood)
           Text(m.nickname ? m.nickname.charAt(0).toUpperCase() : '?')
             .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
         }
       }
       Column() {
         Text(m.nickname || '成员').fontSize(14).fontWeight(FontWeight.Medium)
-          .fontColor(C.textPri)
+          .fontColor(this.t().textPri)
         Text(m.joinTime ? '加入于 ' + m.joinTime.substring(0, 10) : '已加入')
-          .fontSize(11).fontColor(C.textSec).margin({ top: 2 })
+          .fontSize(11).fontColor(this.t().textSec).margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start)
       .margin({ left: 12 })
       .layoutWeight(1)
       Text(roleLabel(m.role))
-        .fontSize(11).fontColor(C.wood)
+        .fontSize(11).fontColor(this.t().wood)
         .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-        .backgroundColor(C.woodLight)
+        .backgroundColor(this.t().woodLight)
         .borderRadius(8)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
     if (!isLast) {
-      Row().width('100%').height(0.5).backgroundColor(C.border).margin({ left: 70, right: 16 })
+      Row().width('100%').height(0.5).backgroundColor(this.t().border).margin({ left: 70, right: 16 })
     }
   }
 
@@ -1041,8 +1044,8 @@ export struct HomePage {
   StatItem(value: string, label: string) {
     Column() {
       Text(value).fontSize(26).fontWeight(FontWeight.Bold)
-        .fontColor(C.textPri).letterSpacing(0.5)
-      Text(label).fontSize(11).fontColor(C.textSec).margin({ top: 4 })
+        .fontColor(this.t().textPri).letterSpacing(0.5)
+      Text(label).fontSize(11).fontColor(this.t().textSec).margin({ top: 4 })
     }
     .alignItems(HorizontalAlign.Center)
   }
@@ -1052,7 +1055,7 @@ export struct HomePage {
     Column().width(1).height(28)
       .linearGradient({
         direction: GradientDirection.Top,
-        colors: [[0x00000000, 0.0], [C.gold, 0.5], [0x00000000, 1.0]]
+        colors: [[0x00000000, 0.0], [this.t().gold, 0.5], [0x00000000, 1.0]]
       })
       .opacity(0.5)
   }
@@ -1060,10 +1063,10 @@ export struct HomePage {
   @Builder
   SectionHeader(title: string) {
     Row() {
-      Column().width(16).height(2).backgroundColor(C.gold)
+      Column().width(16).height(2).backgroundColor(this.t().gold)
         .borderRadius(1).margin({ right: 8 })
       Text(title).fontSize(15).fontWeight(FontWeight.Bold)
-        .fontColor(C.textPri).letterSpacing(1)
+        .fontColor(this.t().textPri).letterSpacing(1)
     }
     .width('100%').padding({ left: 20, top: 24, bottom: 12 })
   }
@@ -1073,20 +1076,20 @@ export struct HomePage {
     Row() {
       Text(this.getRoomEmoji(room.type)).fontSize(22)
       Column() {
-        Text(room.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text(room.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Text(room.envTemp !== undefined
           ? room.envTemp + '°C  ·  ' + room.envHumidity + '%  ·  ' + room.deviceCount + ' 设备'
           : room.deviceCount + ' 个设备')
-          .fontSize(12).fontColor(C.textSec).margin({ top: 3 })
+          .fontSize(12).fontColor(this.t().textSec).margin({ top: 3 })
       }
       .alignItems(HorizontalAlign.Start)
       .margin({ left: 12 }).layoutWeight(1)
       Text(room.onlineCount + '/' + room.deviceCount)
-        .fontSize(12).fontColor(C.gold)
+        .fontSize(12).fontColor(this.t().gold)
     }
     .width('100%')
     .padding({ left: 18, right: 18, top: 16, bottom: 16 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16, top: 6 })
     .alignItems(VerticalAlign.Center)
     .onClick(() => { openRoomDetailOuter(this, room); })
@@ -1105,39 +1108,39 @@ export struct HomePage {
         Column() {
           Row() {
             if (this.currentFamilyIndex === index) {
-              Column().width(2).height(14).backgroundColor(C.gold)
+              Column().width(2).height(14).backgroundColor(this.t().gold)
                 .borderRadius(1).margin({ right: 10 })
             } else {
               Column().width(2).height(14).margin({ right: 10 }).opacity(0)
             }
             Column() {
               Text(family.name).fontSize(15)
-                .fontColor(this.currentFamilyIndex === index ? C.textPri : C.textSec)
+                .fontColor(this.currentFamilyIndex === index ? this.t().textPri : this.t().textSec)
                 .fontWeight(this.currentFamilyIndex === index ? FontWeight.Medium : FontWeight.Normal)
               if (family.address) {
-                Text(family.address).fontSize(11).fontColor(C.textSec)
+                Text(family.address).fontSize(11).fontColor(this.t().textSec)
                   .opacity(0.7).margin({ top: 2 })
               }
             }
             .alignItems(HorizontalAlign.Start).layoutWeight(1)
             if (this.currentFamilyIndex === index) {
-              Text('✓').fontSize(14).fontColor(C.gold)
+              Text('✓').fontSize(14).fontColor(this.t().gold)
             }
           }
           .width('100%').padding({ left: 18, right: 18, top: 14, bottom: 14 })
           .onClick(() => { selectFamilyOuter(this, index); })
         }
         if (index < this.families.length - 1) {
-          Row().width('100%').height(0.5).backgroundColor(C.border)
+          Row().width('100%').height(0.5).backgroundColor(this.t().border)
             .margin({ left: 18, right: 18 })
         }
       }, (family: HomeItem) => `f_${family.id}`)
 
-      Row().width('100%').height(0.5).backgroundColor(C.border)
+      Row().width('100%').height(0.5).backgroundColor(this.t().border)
         .margin({ left: 18, right: 18 })
       Row() {
         Column().width(2).height(14).margin({ right: 10 }).opacity(0)
-        Text('+ 创建新家庭').fontSize(14).fontColor(C.textSec).letterSpacing(0.5)
+        Text('+ 创建新家庭').fontSize(14).fontColor(this.t().textSec).letterSpacing(0.5)
       }
       .width('100%').padding({ left: 18, right: 18, top: 14, bottom: 14 })
       .onClick(() => {
@@ -1146,7 +1149,7 @@ export struct HomePage {
       })
       Row() {
         Column().width(2).height(14).margin({ right: 10 }).opacity(0)
-        Text('↪ 加入已有家庭').fontSize(14).fontColor(C.textSec).letterSpacing(0.5)
+        Text('↪ 加入已有家庭').fontSize(14).fontColor(this.t().textSec).letterSpacing(0.5)
       }
       .width('100%').padding({ left: 18, right: 18, top: 14, bottom: 14 })
       .onClick(() => {
@@ -1155,9 +1158,9 @@ export struct HomePage {
       })
     }
     .width(220)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .borderRadius(16)
-    .shadow({ radius: 24, color: C.shadow, offsetX: 0, offsetY: 8 })
+    .shadow({ radius: 24, color: this.t().shadow, offsetX: 0, offsetY: 8 })
     .position({ x: 20, y: 60 })
   }
 
@@ -1165,8 +1168,8 @@ export struct HomePage {
   EmptyView(emoji: string, title: string, hint: string) {
     Column() {
       Text(emoji).fontSize(48).opacity(0.6)
-      Text(title).fontSize(15).fontColor(C.textSec).margin({ top: 14 })
-      Text(hint).fontSize(12).fontColor(C.wood).margin({ top: 6 })
+      Text(title).fontSize(15).fontColor(this.t().textSec).margin({ top: 14 })
+      Text(hint).fontSize(12).fontColor(this.t().wood).margin({ top: 6 })
     }
     .width('100%').padding({ top: 100 }).alignItems(HorizontalAlign.Center)
   }
@@ -1175,19 +1178,19 @@ export struct HomePage {
   RoomEmptyView() {
     Column() {
       Text('🏚').fontSize(64).opacity(0.6)
-      Text('还没有房间').fontSize(16).fontColor(C.textSec).margin({ top: 14 })
+      Text('还没有房间').fontSize(16).fontColor(this.t().textSec).margin({ top: 14 })
       Text('点击下方按钮创建您的第一个房间')
-        .fontSize(12).fontColor(C.wood).margin({ top: 6 })
+        .fontSize(12).fontColor(this.t().wood).margin({ top: 6 })
       Button('+  创建房间')
         .height(44).width('60%')
         .fontSize(15).fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
-        .backgroundColor(C.wood)
+        .backgroundColor(this.t().wood)
         .borderRadius(22)
         .margin({ top: 24 })
         .onClick(() => { navigateToRoomManage(this); })
       Text('或到 我的 → 房间管理 进行更多操作')
-        .fontSize(11).fontColor(C.textTert).margin({ top: 12 })
+        .fontSize(11).fontColor(this.t().textTert).margin({ top: 12 })
     }
     .width('100%').padding({ top: 80 }).alignItems(HorizontalAlign.Center)
   }
@@ -1195,8 +1198,8 @@ export struct HomePage {
   @Builder
   LoadingView(text: string) {
     Column() {
-      LoadingProgress().width(40).height(40).color(C.wood)
-      Text(text).fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+      LoadingProgress().width(40).height(40).color(this.t().wood)
+      Text(text).fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
     }
     .width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)

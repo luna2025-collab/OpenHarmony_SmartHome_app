@@ -2,7 +2,7 @@
 // AI 智能问答(SSE 流式响应)
 import { router, promptAction } from '@kit.ArkUI';
 import { AIApi } from '../api/AIApi';
-import { C } from '../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 
 interface ChatBubble {
   role: 'user' | 'assistant';
@@ -13,6 +13,9 @@ interface ChatBubble {
 @Entry
 @Component
 struct AIChatPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State messages: ChatBubble[] = [];
   @State inputText: string = '';
   @State memoryId: number | null = null;
@@ -94,7 +97,7 @@ struct AIChatPage {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
       .edgeEffect(EdgeEffect.Spring)
-      .backgroundColor(C.bg)
+      .backgroundColor(this.t().bg)
 
       this.InputBarBuilder()
     }
@@ -104,28 +107,28 @@ struct AIChatPage {
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
       Stack({ alignContent: Alignment.Center }) {
-        Circle().width(36).height(36).fill(C.wood)
+        Circle().width(36).height(36).fill(this.t().wood)
         Text('🤖').fontSize(20)
       }
       Column() {
-        Text('智能家居助手').fontSize(16).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+        Text('智能家居助手').fontSize(16).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
         Row() {
-          Circle({ width: 6, height: 6 }).fill(C.success)
-          Text(' 在线').fontSize(11).fontColor(C.textSec).margin({ left: 4 })
+          Circle({ width: 6, height: 6 }).fill(this.t().success)
+          Text(' 在线').fontSize(11).fontColor(this.t().textSec).margin({ left: 4 })
         }.margin({ top: 2 })
       }
       .alignItems(HorizontalAlign.Start).margin({ left: 10 }).layoutWeight(1)
-      Text('清空').fontSize(13).fontColor(C.wood)
+      Text('清空').fontSize(13).fontColor(this.t().wood)
         .onClick(() => {
           this.messages = [];
           this.memoryId = null;
         })
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
@@ -133,7 +136,7 @@ struct AIChatPage {
     Row() {
       if (m.role === 'assistant') {
         Stack({ alignContent: Alignment.Center }) {
-          Circle().width(34).height(34).fill(C.wood)
+          Circle().width(34).height(34).fill(this.t().wood)
           Text('🤖').fontSize(18)
         }
         .margin({ right: 8 })
@@ -143,16 +146,16 @@ struct AIChatPage {
 
       Column() {
         Text(m.content || (m.isStreaming ? '正在思考…' : ''))
-          .fontSize(14).fontColor(m.role === 'user' ? '#FFFFFF' : C.textPri)
+          .fontSize(14).fontColor(m.role === 'user' ? '#FFFFFF' : this.t().textPri)
           .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-          .backgroundColor(m.role === 'user' ? C.wood : C.cardWhite)
+          .backgroundColor(m.role === 'user' ? this.t().wood : this.t().cardWhite)
           .borderRadius(16)
           .constraintSize({ maxWidth: '72%' })
           .lineHeight(20)
         if (m.isStreaming) {
           Row() {
-            LoadingProgress().width(12).height(12).color(C.wood)
-            Text(' 正在输入…').fontSize(11).fontColor(C.textSec).margin({ left: 4 })
+            LoadingProgress().width(12).height(12).color(this.t().wood)
+            Text(' 正在输入…').fontSize(11).fontColor(this.t().textSec).margin({ left: 4 })
           }
           .padding({ top: 4, left: 14 })
         }
@@ -161,8 +164,8 @@ struct AIChatPage {
 
       if (m.role === 'user') {
         Stack({ alignContent: Alignment.Center }) {
-          Circle().width(34).height(34).fill(C.woodLight)
-          Text('我').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.wood)
+          Circle().width(34).height(34).fill(this.t().woodLight)
+          Text('我').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().wood)
         }
         .margin({ left: 8 })
       } else {
@@ -178,14 +181,14 @@ struct AIChatPage {
   InputBarBuilder() {
     Row() {
       TextInput({ placeholder: '输入消息…', text: this.inputText })
-        .placeholderColor(C.woodSoft)
-        .fontSize(15).fontColor(C.textPri)
+        .placeholderColor(this.t().woodSoft)
+        .fontSize(15).fontColor(this.t().textPri)
         .layoutWeight(1)
         .height(44)
-        .backgroundColor(C.cardWhite)
+        .backgroundColor(this.t().cardWhite)
         .borderRadius(22)
         .padding({ left: 16, right: 16 })
-        .border({ width: this.inputFocus ? 1 : 0, color: C.gold })
+        .border({ width: this.inputFocus ? 1 : 0, color: this.t().gold })
         .onChange((v: string) => { this.inputText = v; })
         .onFocus(() => { this.inputFocus = true; })
         .onBlur(() => { this.inputFocus = false; })
@@ -194,7 +197,7 @@ struct AIChatPage {
         .height(44)
         .fontSize(14).fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
-        .backgroundColor(this.isStreaming ? C.woodSoft : C.wood)
+        .backgroundColor(this.isStreaming ? this.t().woodSoft : this.t().wood)
         .borderRadius(22)
         .padding({ left: 16, right: 16 })
         .margin({ left: 8 })
@@ -203,7 +206,7 @@ struct AIChatPage {
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-    .backgroundColor(C.bg)
-    .border({ width: { top: 0.5 }, color: C.border })
+    .backgroundColor(this.t().bg)
+    .border({ width: { top: 0.5 }, color: this.t().border })
   }
 }

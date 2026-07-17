@@ -5,7 +5,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { UserApi, HomeItem } from '../api/UserApi';
 import { RoomApi } from '../api/RoomApi';
 import { DeviceApi } from '../api/DeviceApi';
-import { C, deviceTypeVisual, deviceTypeLabel } from '../common/DesignTokens';
+import { deviceTypeVisual, deviceTypeLabel, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { DeviceVO, RoomVO } from '../api/ApiTypes';
 import { friendlyErrorMessage } from '../common/NetState';
 import { onDeviceChanged, emitDeviceChanged } from '../common/DeviceEvents';
@@ -27,6 +27,9 @@ class DeviceDetailNavParams {
 @Entry
 @Component
 export struct DevicePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State searchText: string = '';
   @State activeCategory: string = 'all';
   @State devices: DeviceVO[] = [];
@@ -164,9 +167,9 @@ export struct DevicePage {
       title: d.name,
       message: '设备操作',
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '进入控制', color: C.wood },
-        { text: '删除设备', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '进入控制', color: this.t().wood },
+        { text: '删除设备', color: this.t().danger }
       ]
     }).then((r) => {
       if (r.index === 1) {
@@ -186,8 +189,8 @@ export struct DevicePage {
       title: '删除设备',
       message: `确定要删除「${d.name}」吗?\n删除后将无法恢复,关联的场景配置也会失效。`,
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then((r) => {
       if (r.index === 1) {
@@ -246,7 +249,7 @@ export struct DevicePage {
         this.CategoryTabsBuilder()
         this.DeviceListBuilder()
       }
-      .width('100%').height('100%').backgroundColor(C.bg)
+      .width('100%').height('100%').backgroundColor(this.t().bg)
     }
     .width('100%').height('100%')
   }
@@ -257,9 +260,9 @@ export struct DevicePage {
       Row().width('100%').height('100%')
         .linearGradient({
           direction: GradientDirection.Bottom,
-          colors: [[C.wood, 0.0], [C.woodDeep, 1.0]]
+          colors: [[this.t().wood, 0.0], [this.t().woodDeep, 1.0]]
         })
-      Row().width(40).height(1.5).backgroundColor(C.gold).borderRadius(1)
+      Row().width(40).height(1.5).backgroundColor(this.t().gold).borderRadius(1)
         .position({ x: 0, y: 0 }).markAnchor({ x: '50%', y: 0 })
       Row() {
         Row() {
@@ -328,16 +331,16 @@ export struct DevicePage {
       .layoutWeight(1)
 
       Row() {
-        Column().width(2).height(10).backgroundColor(C.gold)
+        Column().width(2).height(10).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 6 })
         Text(`${this.getFilteredDevices().length}`)
-          .fontSize(12).fontColor(C.textPri).fontWeight(FontWeight.Medium)
-        Text(' 台').fontSize(11).fontColor(C.textSec)
+          .fontSize(12).fontColor(this.t().textPri).fontWeight(FontWeight.Medium)
+        Text(' 台').fontSize(11).fontColor(this.t().textSec)
       }
       .margin({ right: 20 })
     }
     .width('100%').padding({ top: 14, bottom: 12 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
@@ -346,15 +349,15 @@ export struct DevicePage {
       // 分类图标:全部使用 *_1 变体(LIGHT→icon_light1 / CURTAIN→icon_curtain1 …)
       Image(this.getCategoryIcon(key))
         .width(18).height(18)
-        .fillColor(this.activeCategory === key ? '#FFFFFF' : C.textSec)
+        .fillColor(this.activeCategory === key ? '#FFFFFF' : this.t().textSec)
       Text(label).fontSize(13)
-        .fontColor(this.activeCategory === key ? '#FFFFFF' : C.textSec)
+        .fontColor(this.activeCategory === key ? '#FFFFFF' : this.t().textSec)
         .fontWeight(this.activeCategory === key ? FontWeight.Medium : FontWeight.Normal)
         .letterSpacing(0.5).margin({ left: 5 })
     }
     .height(34).padding({ left: 14, right: 14 })
     .borderRadius(20)
-    .backgroundColor(this.activeCategory === key ? C.wood : C.cardDark)
+    .backgroundColor(this.activeCategory === key ? this.t().wood : this.t().cardDark)
     .margin({ right: 8 })
     .onClick(() => { this.activeCategory = key; })
   }
@@ -363,8 +366,8 @@ export struct DevicePage {
   DeviceListBuilder() {
     if (this.isLoading) {
       Column() {
-        LoadingProgress().width(40).height(40).color(C.wood)
-        Text('加载设备中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+        LoadingProgress().width(40).height(40).color(this.t().wood)
+        Text('加载设备中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
       }
       .width('100%').layoutWeight(1)
       .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -379,12 +382,12 @@ export struct DevicePage {
       Column() {
         Text(this.searchText !== '' ? '🔍' : '📭').fontSize(48).opacity(0.5)
         Text(this.searchText !== '' ? '未找到匹配设备' : '暂无设备')
-          .fontSize(14).fontColor(C.textSec).margin({ top: 12 })
+          .fontSize(14).fontColor(this.t().textSec).margin({ top: 12 })
         if (this.searchText === '' && this.rooms.length > 0) {
-          Text('点击右上角 + 添加设备').fontSize(12).fontColor(C.wood).margin({ top: 6 })
+          Text('点击右上角 + 添加设备').fontSize(12).fontColor(this.t().wood).margin({ top: 6 })
         }
         if (this.rooms.length === 0) {
-          Text('请先创建房间').fontSize(12).fontColor(C.wood).margin({ top: 6 })
+          Text('请先创建房间').fontSize(12).fontColor(this.t().wood).margin({ top: 6 })
         }
       }
       .width('100%').layoutWeight(1)
@@ -416,11 +419,11 @@ export struct DevicePage {
         Stack({ alignContent: Alignment.Center }) {
           Circle().width(40).height(40).fill(deviceTypeVisual(d.typeId, d.typeName).bg)
           Image(this.getDeviceIcon(d))
-            .width(24).height(24).fillColor(C.textPri)
+            .width(24).height(24).fillColor(this.t().textPri)
         }
         Blank()
         Toggle({ type: ToggleType.Switch, isOn: d.status === 'on' })
-          .selectedColor(C.forest)
+          .selectedColor(this.t().forest)
           .width(38).height(22)
           .enabled(d.status === 'on' || d.status === 'off')
           .onChange(() => { this.toggleDevice(d); })
@@ -428,20 +431,20 @@ export struct DevicePage {
       .width('100%')
 
       Text(d.name).fontSize(14).fontWeight(FontWeight.Medium)
-        .fontColor(C.textPri)
+        .fontColor(this.t().textPri)
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .margin({ top: 10 })
         .width('100%')
       Row() {
-        Text(d.roomName).fontSize(11).fontColor(C.textSec)
+        Text(d.roomName).fontSize(11).fontColor(this.t().textSec)
         Text(d.status === 'on' ? ' · 已开启' : d.status === 'off' ? ' · 已关闭' : ' · ' + (d.status || '未知'))
-          .fontSize(11).fontColor(d.status === 'on' ? C.forest : C.textSec)
+          .fontSize(11).fontColor(d.status === 'on' ? this.t().forest : this.t().textSec)
       }
       .width('100%').margin({ top: 3 })
     }
     .width('100%').padding({ left: 14, right: 14, top: 14, bottom: 14 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
-    .shadow({ radius: 12, color: C.shadowLight, offsetX: 0, offsetY: 2 })
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
+    .shadow({ radius: 12, color: this.t().shadowLight, offsetX: 0, offsetY: 2 })
     .alignItems(HorizontalAlign.Start)
     .onClick(() => {
       const p = new DeviceDetailNavParams(d.id, d.name, d.typeName, d.typeId);

@@ -5,7 +5,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { RoomApi } from '../api/RoomApi';
 import { DeviceApi } from '../api/DeviceApi';
 import { DeviceTypeApi } from '../api/DeviceTypeApi';
-import { C, deviceTypeVisual, deviceTypeLabel } from '../common/DesignTokens';
+import { deviceTypeVisual, deviceTypeLabel, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { DeviceVO, DeviceTypeVO, EnvironmentDataVO } from '../api/ApiTypes';
 import { RoomAddDeviceNavParams, EditDeviceNavParams, DeviceControlNavParams } from '../common/NavParams';
 import { friendlyErrorMessage } from '../common/NetState';
@@ -25,6 +25,9 @@ interface EnvState {
 @Entry
 @Component
 struct RoomDetailPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State roomId: number = 0;
   @State roomName: string = '房间';
   @State devices: DeviceVO[] = [];
@@ -128,8 +131,8 @@ struct RoomDetailPage {
       title: '删除设备',
       message: '确定要删除「' + d.name + '」吗?\n删除后将无法恢复,关联的场景配置也会失效。',
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then(async (r) => {
       if (r.index === 1) {
@@ -197,8 +200,8 @@ struct RoomDetailPage {
       title: '删除房间',
       message: '删除房间会同时移除该房间下的所有设备,确定继续吗?',
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then(async (r) => {
       if (r.index === 1) {
@@ -219,8 +222,8 @@ struct RoomDetailPage {
       this.TitleBarBuilder()
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -237,22 +240,22 @@ struct RoomDetailPage {
       }
       if (this.showEditDialog) this.EditDialogBuilder()
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text(this.roomName).fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text(this.roomName).fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .layoutWeight(1)
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
-      Text('编辑').fontSize(14).fontColor(C.wood).padding({ left: 8 })
+      Text('编辑').fontSize(14).fontColor(this.t().wood).padding({ left: 8 })
         .onClick(() => { this.openEditDialog(); })
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
@@ -266,10 +269,10 @@ struct RoomDetailPage {
     }
     .width('92%').height(110)
     .borderRadius(20)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .padding({ left: 8, right: 8 })
     .margin({ left: 16, right: 16 })
-    .shadow({ radius: 16, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+    .shadow({ radius: 16, color: this.t().shadowLight, offsetX: 0, offsetY: 4 })
   }
 
   /** 安全格式化温度:null/undefined → "--" */
@@ -295,8 +298,8 @@ struct RoomDetailPage {
     Column() {
       Text(emoji).fontSize(20)
       Text(value).fontSize(20).fontWeight(FontWeight.Bold)
-        .fontColor(C.textPri).margin({ top: 6 })
-      Text(label).fontSize(11).fontColor(C.textSec).margin({ top: 2 })
+        .fontColor(this.t().textPri).margin({ top: 6 })
+      Text(label).fontSize(11).fontColor(this.t().textSec).margin({ top: 2 })
     }
     .layoutWeight(1)
     .alignItems(HorizontalAlign.Center)
@@ -305,19 +308,19 @@ struct RoomDetailPage {
 
   @Builder
   EnvDivider() {
-    Column().width(1).height(40).backgroundColor(C.border)
+    Column().width(1).height(40).backgroundColor(this.t().border)
   }
 
   @Builder
   DeviceSectionBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
         Text(`设备列表(${this.devices.length})`)
-          .fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+          .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri).letterSpacing(1)
         Blank()
-        Text('+ 添加 ').fontSize(13).fontColor(C.wood)
+        Text('+ 添加 ').fontSize(13).fontColor(this.t().wood)
           .onClick(() => {
             const p = new RoomAddDeviceNavParams(this.roomId, this.roomName);
             router.pushUrl({
@@ -331,8 +334,8 @@ struct RoomDetailPage {
       if (this.devices.length === 0) {
         Column() {
           Text('📱').fontSize(40).opacity(0.5)
-          Text('暂无设备').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
-          Text('点击右上角添加').fontSize(12).fontColor(C.wood).margin({ top: 4 })
+          Text('暂无设备').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('点击右上角添加').fontSize(12).fontColor(this.t().wood).margin({ top: 4 })
         }
         .width('100%').padding(40)
         .alignItems(HorizontalAlign.Center)
@@ -343,7 +346,7 @@ struct RoomDetailPage {
       }
     }
     .width('92%').borderRadius(16)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16, top: 12 })
   }
 
@@ -353,14 +356,14 @@ struct RoomDetailPage {
       Stack({ alignContent: Alignment.Center }) {
         Circle().width(44).height(44).fill(deviceTypeVisual(d.typeId, d.typeName).bg)
         Image(d.status === 'on' ? deviceTypeVisual(d.typeId, d.typeName).iconOn : deviceTypeVisual(d.typeId, d.typeName).iconOff)
-          .width(26).height(26).fillColor(C.textPri)
+          .width(26).height(26).fillColor(this.t().textPri)
       }
       Column() {
-        Text(d.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text(d.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Row() {
-          Text(d.typeName || '设备').fontSize(11).fontColor(C.textSec)
+          Text(d.typeName || '设备').fontSize(11).fontColor(this.t().textSec)
           if (d.deviceCode) {
-            Text(' · ' + d.deviceCode).fontSize(11).fontColor(C.textTert)
+            Text(' · ' + d.deviceCode).fontSize(11).fontColor(this.t().textTert)
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
           }
         }.margin({ top: 3 })
@@ -369,24 +372,24 @@ struct RoomDetailPage {
 
       if (d.status === 'on' || d.status === 'off') {
         Toggle({ type: ToggleType.Switch, isOn: d.status === 'on' })
-          .selectedColor(C.forest)
+          .selectedColor(this.t().forest)
           .width(42).height(24)
           .onChange(() => { this.toggleDevice(d); })
       } else {
-        Text(d.status || '未知').fontSize(11).fontColor(C.textSec)
+        Text(d.status || '未知').fontSize(11).fontColor(this.t().textSec)
       }
 
-      Text('···').fontSize(20).fontColor(C.textSec)
+      Text('···').fontSize(20).fontColor(this.t().textSec)
         .padding({ left: 12 })
         .onClick(() => {
           promptAction.showDialog({
             title: d.name,
             message: '设备操作',
             buttons: [
-              { text: '取消', color: C.textSec },
-              { text: '控制', color: C.success },
-              { text: '编辑', color: C.wood },
-              { text: '删除', color: C.danger }
+              { text: '取消', color: this.t().textSec },
+              { text: '控制', color: this.t().success },
+              { text: '编辑', color: this.t().wood },
+              { text: '删除', color: this.t().danger }
             ]
           }).then((r) => {
             if (r.index === 1) {
@@ -417,7 +420,7 @@ struct RoomDetailPage {
       router.pushUrl({ url: 'pages/DeviceControlPage', params: cp });
     })
     if (!isLast) {
-      Row().width('100%').height(0.5).backgroundColor(C.border).margin({ left: 70, right: 16 })
+      Row().width('100%').height(0.5).backgroundColor(this.t().border).margin({ left: 70, right: 16 })
     }
   }
 
@@ -425,9 +428,9 @@ struct RoomDetailPage {
   RoomActionsBuilder() {
     Button('删除该房间')
       .width('90%').height(46)
-      .fontSize(14).fontColor(C.danger)
-      .backgroundColor(C.cardWhite)
-      .border({ width: 1, color: C.dangerSoft })
+      .fontSize(14).fontColor(this.t().danger)
+      .backgroundColor(this.t().cardWhite)
+      .border({ width: 1, color: this.t().dangerSoft })
       .borderRadius(23)
       .margin({ top: 16 })
       .onClick(() => { this.deleteRoom(); })
@@ -441,15 +444,15 @@ struct RoomDetailPage {
         .onClick(() => { this.showEditDialog = false; })
       Column() {
         Text('编辑房间').fontSize(17).fontWeight(FontWeight.Bold)
-          .fontColor(C.textPri).width('100%')
+          .fontColor(this.t().textPri).width('100%')
           .padding({ left: 20, right: 20, top: 20, bottom: 12 })
         Row() {
           TextInput({ text: this.editName, placeholder: '请输入房间名' })
-            .fontSize(15).fontColor(C.textPri)
+            .fontSize(15).fontColor(this.t().textPri)
             .layoutWeight(1).height(44)
-            .backgroundColor(C.inputBg).borderRadius(10)
+            .backgroundColor(this.t().inputBg).borderRadius(10)
             .padding({ left: 12, right: 12 })
-            .border({ width: this.editFocus ? 1 : 0, color: C.gold })
+            .border({ width: this.editFocus ? 1 : 0, color: this.t().gold })
             .onChange((v: string) => { this.editName = v; })
             .onFocus(() => { this.editFocus = true; })
             .onBlur(() => { this.editFocus = false; })
@@ -458,14 +461,14 @@ struct RoomDetailPage {
         Row() {
           Button('取消')
             .height(44).layoutWeight(1)
-            .fontSize(15).fontColor(C.textSec)
-            .backgroundColor(C.inputBg).borderRadius(22)
+            .fontSize(15).fontColor(this.t().textSec)
+            .backgroundColor(this.t().inputBg).borderRadius(22)
             .onClick(() => { this.showEditDialog = false; })
           Button(this.isSaving ? '保存中…' : '保存')
             .height(44).layoutWeight(1)
             .fontSize(15).fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
-            .backgroundColor(this.isSaving ? C.woodSoft : C.wood)
+            .backgroundColor(this.isSaving ? this.t().woodSoft : this.t().wood)
             .borderRadius(22)
             .margin({ left: 12 })
             .enabled(!this.isSaving)
@@ -473,7 +476,7 @@ struct RoomDetailPage {
         }
         .width('100%').padding({ left: 20, right: 20, top: 16, bottom: 20 })
       }
-      .width('88%').borderRadius(20).backgroundColor(C.cardWhite)
+      .width('88%').borderRadius(20).backgroundColor(this.t().cardWhite)
     }
     .width('100%').height('100%').position({ x: 0, y: 0 })
   }

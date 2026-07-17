@@ -4,12 +4,15 @@ import { router, promptAction } from '@kit.ArkUI';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { UserApi } from '../../api/UserApi';
 import { OssApi } from '../../api/OssApi';
-import { C } from '../../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 import { UserVO } from '../../api/ApiTypes';
 
 @Entry
 @Component
 struct ProfilePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @StorageLink('global_username') nickname: string = '未登录';
   @State avatar: string = '';
   @State gender: number = 0; // 0未知 1男 2女
@@ -93,30 +96,30 @@ struct ProfilePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text('个人资料').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('个人资料').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%')
     .padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   AvatarSection() {
     Column() {
       Row() {
-        Text('头像').fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text('头像').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
           .layoutWeight(1)
         Text('点击更换')
-          .fontSize(12).fontColor(C.wood)
+          .fontSize(12).fontColor(this.t().wood)
           .onClick(() => { this.pickAndUploadAvatar(); })
       }
       .width('100%')
@@ -128,19 +131,19 @@ struct ProfilePage {
             Image(this.avatar).width(80).height(80).borderRadius(40)
               .objectFit(ImageFit.Cover)
           } else {
-            Circle().width(80).height(80).fill(C.wood)
+            Circle().width(80).height(80).fill(this.t().wood)
             Text(this.nickname ? this.nickname.charAt(0).toUpperCase() : 'U')
               .fontSize(32).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
           }
         }
         .width(84).height(84).borderRadius(42)
-        .border({ width: 1.5, color: C.gold + '88' })
+        .border({ width: 1.5, color: this.t().gold + '88' })
         .padding(2)
 
         Column() {
           Text('支持 JPG / PNG,大小 2MB 以内')
-            .fontSize(12).fontColor(C.textSec)
-          Text('建议尺寸 400 x 400').fontSize(12).fontColor(C.textSec).margin({ top: 4 })
+            .fontSize(12).fontColor(this.t().textSec)
+          Text('建议尺寸 400 x 400').fontSize(12).fontColor(this.t().textSec).margin({ top: 4 })
         }
         .alignItems(HorizontalAlign.Start)
         .margin({ left: 20 })
@@ -149,7 +152,7 @@ struct ProfilePage {
       .width('100%')
       .padding({ left: 20, right: 20, top: 16, bottom: 16 })
       .borderRadius(16)
-      .backgroundColor(C.cardWhite)
+      .backgroundColor(this.t().cardWhite)
       .onClick(() => { this.pickAndUploadAvatar(); })
     }
     .width('100%')
@@ -159,19 +162,19 @@ struct ProfilePage {
   @Builder
   NicknameSection() {
     Column() {
-      Text('昵称').fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('昵称').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ top: 20, bottom: 10 })
       Row() {
         if (this.editingNickname) {
           TextInput({ text: this.tempNickname, placeholder: '请输入昵称' })
-            .fontSize(15).fontColor(C.textPri)
+            .fontSize(15).fontColor(this.t().textPri)
             .layoutWeight(1).maxLength(20)
-            .backgroundColor(C.inputBg)
+            .backgroundColor(this.t().inputBg)
             .borderRadius(10)
             .padding({ left: 12, right: 12, top: 8, bottom: 8 })
             .onChange((v: string) => { this.tempNickname = v; })
           Text('保存')
-            .fontSize(14).fontColor(C.wood).fontWeight(FontWeight.Medium)
+            .fontSize(14).fontColor(this.t().wood).fontWeight(FontWeight.Medium)
             .margin({ left: 12 })
             .onClick(() => {
               const trimmed = this.tempNickname.trim();
@@ -183,15 +186,15 @@ struct ProfilePage {
               this.editingNickname = false;
             })
         } else {
-          Text(this.nickname).fontSize(16).fontColor(C.textPri).layoutWeight(1)
+          Text(this.nickname).fontSize(16).fontColor(this.t().textPri).layoutWeight(1)
           Image($r('sys.media.ohos_ic_public_arrow_right'))
-            .width(20).height(20).fillColor(C.woodSoft)
+            .width(20).height(20).fillColor(this.t().woodSoft)
         }
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 16, bottom: 16 })
       .borderRadius(16)
-      .backgroundColor(C.cardWhite)
+      .backgroundColor(this.t().cardWhite)
       .onClick(() => {
         if (!this.editingNickname) {
           this.tempNickname = this.nickname;
@@ -206,7 +209,7 @@ struct ProfilePage {
   @Builder
   GenderSection() {
     Column() {
-      Text('性别').fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('性别').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ top: 20, bottom: 10 })
       Row() {
         this.GenderChip('保密', 0)
@@ -216,7 +219,7 @@ struct ProfilePage {
       .width('100%')
       .padding({ left: 16, right: 16, top: 16, bottom: 16 })
       .borderRadius(16)
-      .backgroundColor(C.cardWhite)
+      .backgroundColor(this.t().cardWhite)
       .justifyContent(FlexAlign.SpaceBetween)
     }
     .width('100%')
@@ -227,13 +230,13 @@ struct ProfilePage {
   GenderChip(label: string, value: number) {
     Column() {
       Text(label).fontSize(14)
-        .fontColor(this.gender === value ? '#FFFFFF' : C.textPri)
+        .fontColor(this.gender === value ? '#FFFFFF' : this.t().textPri)
         .fontWeight(this.gender === value ? FontWeight.Medium : FontWeight.Normal)
     }
     .width('30%')
     .height(38)
     .borderRadius(10)
-    .backgroundColor(this.gender === value ? C.wood : C.inputBg)
+    .backgroundColor(this.gender === value ? this.t().wood : this.t().inputBg)
     .justifyContent(FlexAlign.Center)
     .onClick(() => { this.gender = value; })
   }
@@ -245,7 +248,7 @@ struct ProfilePage {
       .height(48)
       .fontSize(16).fontWeight(FontWeight.Medium)
       .fontColor('#FFFFFF')
-      .backgroundColor(this.isSaving ? C.woodSoft : C.wood)
+      .backgroundColor(this.isSaving ? this.t().woodSoft : this.t().wood)
       .borderRadius(24)
       .margin({ top: 32 })
       .enabled(!this.isSaving)

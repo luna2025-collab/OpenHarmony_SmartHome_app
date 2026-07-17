@@ -1,6 +1,6 @@
 // SecurityAlertPage - 安防告警
 import { router, promptAction } from '@kit.ArkUI';
-import { C } from '../../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 
 interface AlertRecord {
   id: number
@@ -15,6 +15,9 @@ interface AlertRecord {
 @Entry
 @Component
 struct SecurityAlertPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State alerts: AlertRecord[] = [
     { id: 1, type: '移动侦测', device: '客厅摄像头', location: '客厅', time: '2025-06-10 14:32', isRead: false, level: 'high' },
     { id: 2, type: '门窗异常开合', device: '大门传感器', location: '大门', time: '2025-06-10 12:15', isRead: false, level: 'high' },
@@ -69,20 +72,20 @@ struct SecurityAlertPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back() })
-      Text('安防告警').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('安防告警').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%')
     .padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder

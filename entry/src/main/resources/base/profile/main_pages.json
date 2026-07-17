@@ -32,6 +32,10 @@
     "pages/mine/CustomerServicePage",
     "pages/mine/ces",
     "pages/LoginPage",
-    "pages/RegisterPage"
+    "pages/RegisterPage",
+    "pages/mine/PowerPage",
+    "pages/mine/WebAIChatPage",
+    "pages/PermissionCheckPage",
+    "pages/mine/ThemePickerPage"
   ]
 }

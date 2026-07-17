@@ -2,7 +2,7 @@
 // 我的中心
 import { router } from '@kit.ArkUI';
 import { UserApi } from '../api/UserApi';
-import { C } from '../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { UserVO } from '../api/ApiTypes';
 
 interface MenuItem {
@@ -21,6 +21,9 @@ interface MenuSection {
 @Entry
 @Component
 export struct MinePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @StorageLink('global_username') nickname: string = '未登录';
   @StorageLink('global_token') token: string = '';
   @State avatar: string = '';
@@ -49,13 +52,15 @@ export struct MinePage {
     {
       sectionTitle: '智能助手',
       items: [
-        { title: 'AI 智能问答', subTitle: '与 AI 助手对话', icon: '🤖', route: 'pages/AIChatPage' },
+        { title: 'AI 智能问答', subTitle: '与 AI 助手对话', icon: '🤖', route: 'pages/mine/WebAIChatPage' },
         { title: '自动化规则', subTitle: '管理触发式自动化任务', icon: '⚡', route: 'pages/AutomationPage' }
       ]
     },
     {
       sectionTitle: '应用设置',
       items: [
+
+        { title: '本月用电量', subTitle: '查看本月用电', icon: '💬', route: 'pages/mine/PowerPage' },
         { title: '服务器设置', subTitle: '后端 API 地址、连接测试', icon: '🌐', route: 'pages/SettingsPage' },
         { title: '通用设置', subTitle: '缓存、版本、退出登录', icon: '⚙️', route: 'pages/mine/GeneralSettingsPage' },
         { title: '帮助与反馈', subTitle: '常见问题、在线客服', icon: '💬', route: 'pages/mine/FAQPage' }
@@ -109,7 +114,7 @@ export struct MinePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
   @Builder
@@ -119,12 +124,12 @@ export struct MinePage {
         .width('100%').height('100%')
         .linearGradient({
           direction: GradientDirection.Bottom,
-          colors: [[C.wood, 0.0], [C.woodDeep, 1.0]]
+          colors: [[this.t().wood, 0.0], [this.t().woodDeep, 1.0]]
         })
-      Row().width(40).height(1.5).backgroundColor(C.gold).borderRadius(1)
+      Row().width(40).height(1.5).backgroundColor(this.t().gold).borderRadius(1)
         .position({ x: 0, y: 0 }).markAnchor({ x: '50%', y: 0 })
       Row() {
-        Column().width(2).height(16).backgroundColor(C.gold).borderRadius(1)
+        Column().width(2).height(16).backgroundColor(this.t().gold).borderRadius(1)
           .margin({ right: 10 })
         Text('我的')
           .fontSize(19).fontWeight(FontWeight.Bold).fontColor('#FFFFFF').letterSpacing(1)
@@ -150,7 +155,7 @@ export struct MinePage {
           .width('100%').height(1.5)
           .linearGradient({
             direction: GradientDirection.Left,
-            colors: [[0x00000000, 0.0], [C.gold, 0.5], [0x00000000, 1.0]]
+            colors: [[0x00000000, 0.0], [this.t().gold, 0.5], [0x00000000, 1.0]]
           })
           .opacity(0.5)
         Row() {
@@ -159,24 +164,24 @@ export struct MinePage {
               Image(this.avatar).width(64).height(64).borderRadius(32)
                 .objectFit(ImageFit.Cover)
             } else {
-              Circle().width(64).height(64).fill(C.wood)
+              Circle().width(64).height(64).fill(this.t().wood)
               Text(this.nickname ? this.nickname.charAt(0).toUpperCase() : 'U')
                 .fontSize(28).fontWeight(FontWeight.Bold).fontColor('#FFFFFF')
             }
           }
           .width(68).height(68).borderRadius(34)
-          .border({ width: 1.5, color: C.gold + '88' })
+          .border({ width: 1.5, color: this.t().gold + '88' })
           .padding(2)
 
           Column() {
             Text(this.nickname).fontSize(20).fontWeight(FontWeight.Bold)
-              .fontColor(C.textPri).letterSpacing(0.5)
+              .fontColor(this.t().textPri).letterSpacing(0.5)
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Row() {
-              Column().width(2).height(8).backgroundColor(C.gold)
+              Column().width(2).height(8).backgroundColor(this.t().gold)
                 .borderRadius(1).margin({ right: 6 })
               Text(this.userId > 0 ? `ID: ${this.userId}  ·  ${this.role || 'user'}` : '点击登录后体验完整功能')
-                .fontSize(12).fontColor(C.textSec).letterSpacing(0.3)
+                .fontSize(12).fontColor(this.t().textSec).letterSpacing(0.3)
             }.margin({ top: 6 })
           }
           .alignItems(HorizontalAlign.Start)
@@ -189,10 +194,10 @@ export struct MinePage {
       .width('100%')
       .linearGradient({
         direction: GradientDirection.Top,
-        colors: [[C.cardWhite, 0.0], [C.cardWhiteWarm, 1.0]]
+        colors: [[this.t().cardWhite, 0.0], [this.t().cardWhiteWarm, 1.0]]
       })
       .borderRadius(20)
-      .shadow({ radius: 18, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+      .shadow({ radius: 18, color: this.t().shadowLight, offsetX: 0, offsetY: 4 })
     }
     .margin({ left: 16, right: 16, top: 18 })
     .onClick(() => {
@@ -208,10 +213,10 @@ export struct MinePage {
   SectionBuilder(section: MenuSection) {
     Column() {
       Row() {
-        Column().width(16).height(2).backgroundColor(C.gold).borderRadius(1)
+        Column().width(16).height(2).backgroundColor(this.t().gold).borderRadius(1)
           .margin({ right: 8 })
         Text(section.sectionTitle).fontSize(14).fontWeight(FontWeight.Bold)
-          .fontColor(C.textPri).letterSpacing(1)
+          .fontColor(this.t().textPri).letterSpacing(1)
       }
       .width('100%')
       .padding({ left: 20, top: 24, bottom: 10 })
@@ -222,9 +227,9 @@ export struct MinePage {
         }, (item: MenuItem) => item.title)
       }
       .borderRadius(16)
-      .backgroundColor(C.cardWhite)
+      .backgroundColor(this.t().cardWhite)
       .width('100%')
-      .shadow({ radius: 12, color: C.shadowLight, offsetX: 0, offsetY: 2 })
+      .shadow({ radius: 12, color: this.t().shadowLight, offsetX: 0, offsetY: 2 })
     }
     .width('100%')
     .padding({ left: 16, right: 16 })
@@ -237,15 +242,15 @@ export struct MinePage {
         Text(item.icon).fontSize(20)
       }
       .width(40).height(40).borderRadius(12)
-      .backgroundColor(C.cardDark)
+      .backgroundColor(this.t().cardDark)
       .justifyContent(FlexAlign.Center)
       .margin({ right: 14 })
 
       Column() {
         Text(item.title).fontSize(15).fontWeight(FontWeight.Medium)
-          .fontColor(C.textPri).letterSpacing(0.3)
+          .fontColor(this.t().textPri).letterSpacing(0.3)
         if (item.subTitle) {
-          Text(item.subTitle).fontSize(12).fontColor(C.textSec)
+          Text(item.subTitle).fontSize(12).fontColor(this.t().textSec)
             .letterSpacing(0.3).margin({ top: 3 })
             .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         }
@@ -254,7 +259,7 @@ export struct MinePage {
       .layoutWeight(1)
 
       Image($r('sys.media.ohos_ic_public_arrow_right'))
-        .width(18).height(18).fillColor(C.gold).opacity(0.6)
+        .width(18).height(18).fillColor(this.t().gold).opacity(0.6)
     }
     .width('100%')
     .padding({ left: 16, right: 16, top: 16, bottom: 16 })
@@ -267,7 +272,7 @@ export struct MinePage {
     })
 
     if (index < total - 1) {
-      Row().width('100%').height(0.5).backgroundColor(C.border)
+      Row().width('100%').height(0.5).backgroundColor(this.t().border)
         .margin({ left: 70, right: 16 })
     }
   }
@@ -276,16 +281,16 @@ export struct MinePage {
   FooterMarkBuilder() {
     Column() {
       Row() {
-        Column().width(20).height(1).backgroundColor(C.gold)
+        Column().width(20).height(1).backgroundColor(this.t().gold)
           .borderRadius(0.5).margin({ right: 8 })
-        Text('LUMINA · 智能家居').fontSize(10).fontColor(C.textSec).letterSpacing(2)
-        Column().width(20).height(1).backgroundColor(C.gold)
+        Text('LUMINA · 智能家居').fontSize(10).fontColor(this.t().textSec).letterSpacing(2)
+        Column().width(20).height(1).backgroundColor(this.t().gold)
           .borderRadius(0.5).margin({ left: 8 })
       }
       .justifyContent(FlexAlign.Center)
       .margin({ top: 30, bottom: 8 })
 
-      Text('Version 1.0.0').fontSize(10).fontColor(C.woodSoft).letterSpacing(0.5)
+      Text('Version 1.0.0').fontSize(10).fontColor(this.t().woodSoft).letterSpacing(0.5)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)

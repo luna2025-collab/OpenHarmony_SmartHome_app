@@ -1,6 +1,6 @@
 // MonitorPreviewPage - 监控预览
 import { router, promptAction } from '@kit.ArkUI';
-import { C } from '../../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 
 interface CameraInfo {
   id: number
@@ -13,6 +13,9 @@ interface CameraInfo {
 @Entry
 @Component
 struct MonitorPreviewPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State cameras: CameraInfo[] = [
     { id: 1, name: '客厅摄像头', room: '客厅', isOnline: true, isRecording: false },
     { id: 2, name: '门口摄像头', room: '门口', isOnline: true, isRecording: true },
@@ -123,20 +126,20 @@ struct MonitorPreviewPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back() })
-      Text('监控预览').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('监控预览').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%')
     .padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder

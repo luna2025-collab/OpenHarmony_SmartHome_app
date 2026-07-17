@@ -74,6 +74,13 @@ export class DeviceApi {
       null
     );
   }
+  getElectricityMeter(deviceId:number,commandId:number):Promise<DeviceDataVO>{
+    return this.httpService.request<null,DeviceDataVO>(
+      `/devices/${deviceId}/data/${commandId}`,
+      NetMethod.Get,
+      null
+    )
+  }
 
   /** 环境数据(温度/湿度/光照) */
   getEnvironment(roomId: number): Promise<EnvironmentDataVO> {

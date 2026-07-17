@@ -2,11 +2,14 @@
 // 注册页
 import { router, promptAction } from '@kit.ArkUI';
 import { UserApi } from '../api/UserApi';
-import { C } from '../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 
 @Entry
 @Component
 struct RegisterPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State account: string = '';
   @State phone: string = '';
   @State password: string = '';
@@ -61,9 +64,9 @@ struct RegisterPage {
           this.RegisterFormBuilder()
           if (this.errorMsg) {
             Row() {
-              Text('⚠').fontSize(13).fontColor(C.danger)
+              Text('⚠').fontSize(13).fontColor(this.t().danger)
               Text(this.errorMsg)
-                .fontSize(13).fontColor(C.danger)
+                .fontSize(13).fontColor(this.t().danger)
                 .margin({ left: 6 })
             }
             .width('100%')
@@ -81,40 +84,40 @@ struct RegisterPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
       Text('‹')
-        .fontSize(28).fontColor(C.textPri)
+        .fontSize(28).fontColor(this.t().textPri)
         .padding({ right: 8 })
         .onClick(() => { router.back(); })
       Text('注册账号')
-        .fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        .fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%')
     .padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   BrandHeaderBuilder() {
     Column() {
       Stack({ alignContent: Alignment.Center }) {
-        Circle().width(72).height(72).fill(C.cardDark)
-        Circle().width(62).height(62).fill(C.cardWhite)
-          .shadow({ radius: 8, color: C.shadow, offsetX: 0, offsetY: 4 })
+        Circle().width(72).height(72).fill(this.t().cardDark)
+        Circle().width(62).height(62).fill(this.t().cardWhite)
+          .shadow({ radius: 8, color: this.t().shadow, offsetX: 0, offsetY: 4 })
         Text('✨').fontSize(28)
       }
       Text('创建您的智能之家')
-        .fontSize(20).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+        .fontSize(20).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
         .letterSpacing(1)
         .margin({ top: 12 })
       Text('几秒钟即可完成注册,开启智能生活')
-        .fontSize(12).fontColor(C.textSec).margin({ top: 6 })
+        .fontSize(12).fontColor(this.t().textSec).margin({ top: 6 })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -156,9 +159,9 @@ struct RegisterPage {
     Row() {
       Text(icon).fontSize(18).margin({ right: 10 })
       TextInput({ placeholder, text: value })
-        .placeholderColor(C.woodSoft)
+        .placeholderColor(this.t().woodSoft)
         .fontSize(15)
-        .fontColor(C.textPri)
+        .fontColor(this.t().textPri)
         .type(type)
         .maxLength(maxLength)
         .layoutWeight(1)
@@ -171,8 +174,8 @@ struct RegisterPage {
     .width('100%')
     .height(54)
     .borderRadius(14)
-    .backgroundColor(C.inputBg)
-    .border({ width: focused ? 1 : 0, color: C.gold })
+    .backgroundColor(this.t().inputBg)
+    .border({ width: focused ? 1 : 0, color: this.t().gold })
     .padding({ left: 16, right: 12 })
     .margin({ top: 12 })
   }
@@ -184,9 +187,9 @@ struct RegisterPage {
         .width('100%').height(50)
         .fontSize(17).fontWeight(FontWeight.Bold)
         .fontColor('#FFFFFF')
-        .backgroundColor(this.isRegistering ? C.woodSoft : C.wood)
+        .backgroundColor(this.isRegistering ? this.t().woodSoft : this.t().wood)
         .borderRadius(14)
-        .shadow({ radius: 12, color: C.shadow, offsetX: 0, offsetY: 4 })
+        .shadow({ radius: 12, color: this.t().shadow, offsetX: 0, offsetY: 4 })
         .type(ButtonType.Normal)
         .enabled(!this.isRegistering)
         .onClick(() => { this.handleRegister(); })
@@ -198,9 +201,9 @@ struct RegisterPage {
   @Builder
   LoginTipBuilder() {
     Row() {
-      Text('已有账号？').fontSize(14).fontColor(C.textSec)
+      Text('已有账号？').fontSize(14).fontColor(this.t().textSec)
       Text('去登录')
-        .fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.wood)
+        .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().wood)
         .onClick(() => { router.back(); })
     }
     .width('100%')

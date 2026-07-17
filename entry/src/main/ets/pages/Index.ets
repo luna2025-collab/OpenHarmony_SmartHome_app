@@ -6,8 +6,7 @@ import { HomePage } from './HomePage'
 import { DevicePage } from './DevicePage'
 import { ScenePage } from './ScenePage'
 import { MinePage } from './MinePage'
-
-// 设计常量
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';// 设计常量
 interface IndexColorConstants {
   readonly bg: string; readonly cardWhite: string; readonly cardDark: string
   readonly wood: string; readonly textPri: string; readonly textSec: string
@@ -31,6 +30,9 @@ const C: IndexColorConstants = {
 @Entry
 @Component
 struct Index {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State currentIndex: number = 0
   @StorageProp('currentBreakpoint') currentBreakpoint: string = 'sm'
   private tabsController: TabsController = new TabsController()
@@ -53,19 +55,19 @@ struct Index {
             .width(46)
             .height(28)
             .borderRadius(14)
-            .backgroundColor(C.cardDark)
+            .backgroundColor(this.t().cardDark)
         }
         Image(this.currentIndex === index ? selectedIcon : normalIcon)
           .width(22)
           .height(22)
-          .fillColor(this.currentIndex === index ? C.wood : C.textSec)
+          .fillColor(this.currentIndex === index ? this.t().wood : this.t().textSec)
       }
       .width('100%')
       .height(30)
 
       Text(title)
         .fontSize(10)
-        .fontColor(this.currentIndex === index ? C.textPri : C.textSec)
+        .fontColor(this.currentIndex === index ? this.t().textPri : this.t().textSec)
         .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
         .letterSpacing(0.5)
         .margin({ top: 3 })
@@ -76,7 +78,7 @@ struct Index {
           .width(3)
           .height(3)
           .borderRadius(1.5)
-          .backgroundColor(C.gold)
+          .backgroundColor(this.t().gold)
           .margin({ top: 2 })
       } else {
         Row().width(3).height(3).margin({ top: 2 }).opacity(0)
@@ -124,10 +126,10 @@ struct Index {
       .barWidth(this.isWideScreen() ? 96 : '100%')
       .barHeight(this.isWideScreen() ? '100%' : 64)
       // 宽屏：左侧导航用木色背景 + 金色细线分割
-      .barBackgroundColor(this.isWideScreen() ? C.cardDark : C.cardWhite)
+      .barBackgroundColor(this.isWideScreen() ? this.t().cardDark : this.t().cardWhite)
       .divider(this.isWideScreen() ? {
         strokeWidth: 1,
-        color: C.gold,
+        color: this.t().gold,
         startMargin: 0,
         endMargin: 0
       } : null)

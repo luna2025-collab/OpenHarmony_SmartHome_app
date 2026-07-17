@@ -1,6 +1,6 @@
 // CustomerServicePage - 在线客服
 import { router, promptAction } from '@kit.ArkUI';
-import { C } from '../../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 
 interface ChatMessage {
   id: number
@@ -12,6 +12,9 @@ interface ChatMessage {
 @Entry
 @Component
 struct CustomerServicePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State messages: ChatMessage[] = [
     { id: 0, content: '您好，欢迎使用智能家居客服！有什么可以帮助您的？', isFromMe: false, time: '14:30' }
   ]
@@ -111,24 +114,24 @@ struct CustomerServicePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(C.bg)
+    .backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back() })
-      Text('在线客服').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('在线客服').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
-      Text('☎').fontSize(20).fontColor(C.wood).padding({ left: 8, right: 4 })
+      Text('☎').fontSize(20).fontColor(this.t().wood).padding({ left: 8, right: 4 })
         .onClick(() => {
           promptAction.showToast({ message: '客服热线: 400-888-9999', duration: 3000 })
         })
     }
     .width('100%')
     .padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder

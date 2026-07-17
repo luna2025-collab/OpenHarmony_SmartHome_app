@@ -2,7 +2,7 @@
 // 家庭信息编辑(重设计)
 import { router, promptAction } from '@kit.ArkUI';
 import { UserApi, HomeItem } from '../../api/UserApi';
-import { C, roleLabel, formatDate } from '../../common/DesignTokens';
+import { roleLabel, formatDate, getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 
 interface HomeInfoEditParams {
   homeId?: number;
@@ -15,6 +15,9 @@ interface HomeInfoEditParams {
 @Entry
 @Component
 struct HomeInfoEditPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State homeId: number = 0;
   @State homeName: string = '';
   @State homeAddress: string = '';
@@ -89,8 +92,8 @@ struct HomeInfoEditPage {
       title: '删除家庭',
       message: '确定删除该家庭吗?该操作不可恢复。',
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then(async (r) => {
       if (r.index === 1) {
@@ -111,8 +114,8 @@ struct HomeInfoEditPage {
       this.TitleBarBuilder()
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -134,7 +137,7 @@ struct HomeInfoEditPage {
               .width('90%').height(48)
               .fontSize(16).fontWeight(FontWeight.Medium)
               .fontColor('#FFFFFF')
-              .backgroundColor(this.isSaving ? C.woodSoft : C.wood)
+              .backgroundColor(this.isSaving ? this.t().woodSoft : this.t().wood)
               .borderRadius(24)
               .margin({ top: 32 })
               .enabled(!this.isSaving)
@@ -143,9 +146,9 @@ struct HomeInfoEditPage {
             if (this.homeRole === 'owner') {
               Button('删除家庭')
                 .width('90%').height(48)
-                .fontSize(16).fontColor(C.danger)
-                .backgroundColor(C.cardWhite)
-                .border({ width: 1, color: C.dangerSoft })
+                .fontSize(16).fontColor(this.t().danger)
+                .backgroundColor(this.t().cardWhite)
+                .border({ width: 1, color: this.t().dangerSoft })
                 .borderRadius(24)
                 .margin({ top: 12, bottom: 32 })
                 .onClick(() => { this.handleDelete(); })
@@ -156,39 +159,39 @@ struct HomeInfoEditPage {
         .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
       }
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text('家庭信息').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('家庭信息').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   HeaderCardBuilder() {
     Column() {
-      Row().width(40).height(1.5).backgroundColor(C.gold)
+      Row().width(40).height(1.5).backgroundColor(this.t().gold)
         .borderRadius(1).margin({ top: 8, bottom: 18 })
       Stack({ alignContent: Alignment.Center }) {
-        Circle().width(72).height(72).fill(C.cardDark)
+        Circle().width(72).height(72).fill(this.t().cardDark)
         Text('🏠').fontSize(32)
       }
       Text(this.homeName || '未命名家庭').fontSize(20).fontWeight(FontWeight.Bold)
-        .fontColor(C.textPri).letterSpacing(0.5).margin({ top: 12 })
-      Text(this.homeAddress || '未填写地址').fontSize(12).fontColor(C.textSec)
+        .fontColor(this.t().textPri).letterSpacing(0.5).margin({ top: 12 })
+      Text(this.homeAddress || '未填写地址').fontSize(12).fontColor(this.t().textSec)
         .margin({ top: 4 })
       if (this.homeRole) {
         Text(roleLabel(this.homeRole))
-          .fontSize(11).fontColor(C.wood)
+          .fontSize(11).fontColor(this.t().wood)
           .padding({ left: 10, right: 10, top: 3, bottom: 3 })
-          .backgroundColor(C.woodLight).borderRadius(10)
+          .backgroundColor(this.t().woodLight).borderRadius(10)
           .margin({ top: 10 })
       }
     }
@@ -196,26 +199,26 @@ struct HomeInfoEditPage {
     .borderRadius(20)
     .linearGradient({
       direction: GradientDirection.Top,
-      colors: [[C.cardWhite, 0.0], [C.cardWhiteWarm, 1.0]]
+      colors: [[this.t().cardWhite, 0.0], [this.t().cardWhiteWarm, 1.0]]
     })
     .margin({ left: 16, right: 16 })
     .alignItems(HorizontalAlign.Center)
-    .shadow({ radius: 16, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+    .shadow({ radius: 16, color: this.t().shadowLight, offsetX: 0, offsetY: 4 })
   }
 
   @Builder
   EditableFieldBuilder(label: string, value: string, onChange: (v: string) => void,
     focused: boolean, onFocus: () => void, onBlur: () => void) {
     Row() {
-      Text(label).fontSize(14).fontColor(C.textSec).width(110)
+      Text(label).fontSize(14).fontColor(this.t().textSec).width(110)
       TextInput({ text: value, placeholder: '请输入' })
-        .fontSize(15).fontColor(C.textPri)
+        .fontSize(15).fontColor(this.t().textPri)
         .layoutWeight(1)
         .backgroundColor(Color.Transparent).border({ width: 0 })
         .onChange(onChange).onFocus(onFocus).onBlur(onBlur)
     }
     .width('92%').height(54).borderRadius(14)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .padding({ left: 16, right: 12 })
     .margin({ left: 16, right: 16, top: 10 })
   }
@@ -223,11 +226,11 @@ struct HomeInfoEditPage {
   @Builder
   InfoRowBuilder(label: string, value: string) {
     Row() {
-      Text(label).fontSize(14).fontColor(C.textSec).width(110)
-      Text(value).fontSize(15).fontColor(C.textPri).layoutWeight(1)
+      Text(label).fontSize(14).fontColor(this.t().textSec).width(110)
+      Text(value).fontSize(15).fontColor(this.t().textPri).layoutWeight(1)
     }
     .width('92%').height(54).borderRadius(14)
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
     .padding({ left: 16, right: 12 })
     .margin({ left: 16, right: 16, top: 10 })
   }

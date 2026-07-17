@@ -3,7 +3,7 @@
 import { router, promptAction } from '@kit.ArkUI';
 import { RoomApi } from '../api/RoomApi';
 import { UserApi, HomeItem } from '../api/UserApi';
-import { C } from '../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 
 interface RoomTypeOption {
   key: string;
@@ -14,6 +14,9 @@ interface RoomTypeOption {
 @Entry
 @Component
 struct AddRoomPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State homeId: number = 0;
   @State name: string = '';
   @State selectedType: string = 'living_room';
@@ -87,15 +90,15 @@ struct AddRoomPage {
           this.TypeGridBuilder()
           if (this.errorMsg) {
             Row() {
-              Text('⚠').fontSize(12).fontColor(C.danger)
-              Text(this.errorMsg).fontSize(13).fontColor(C.danger).margin({ left: 6 })
+              Text('⚠').fontSize(12).fontColor(this.t().danger)
+              Text(this.errorMsg).fontSize(13).fontColor(this.t().danger).margin({ left: 6 })
             }.width('100%').padding({ left: 28, top: 4 })
           }
           Button(this.isSubmitting ? '创建中…' : '创建房间')
             .width('88%').height(48)
             .fontSize(16).fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
-            .backgroundColor(this.isSubmitting ? C.woodSoft : C.wood)
+            .backgroundColor(this.isSubmitting ? this.t().woodSoft : this.t().wood)
             .borderRadius(24)
             .margin({ top: 28 })
             .enabled(!this.isSubmitting)
@@ -105,31 +108,31 @@ struct AddRoomPage {
       }
       .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text('创建房间').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('创建房间').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   InputBuilder() {
     Column() {
-      Text('房间名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('房间名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ left: 4, top: 8, bottom: 10 })
       Row() {
         Text('🏠').fontSize(18).margin({ right: 10 })
         TextInput({ placeholder: '例如:主卧、客厅', text: this.name })
-          .placeholderColor(C.woodSoft)
-          .fontSize(15).fontColor(C.textPri)
+          .placeholderColor(this.t().woodSoft)
+          .fontSize(15).fontColor(this.t().textPri)
           .maxLength(20).layoutWeight(1)
           .backgroundColor(Color.Transparent).border({ width: 0 })
           .onChange((v: string) => { this.name = v; })
@@ -137,8 +140,8 @@ struct AddRoomPage {
           .onBlur(() => { this.nameFocus = false; })
       }
       .width('100%').height(54).borderRadius(14)
-      .backgroundColor(C.cardWhite)
-      .border({ width: this.nameFocus ? 1 : 0, color: C.gold })
+      .backgroundColor(this.t().cardWhite)
+      .border({ width: this.nameFocus ? 1 : 0, color: this.t().gold })
       .padding({ left: 16, right: 12 })
     }
     .width('100%').padding({ left: 28, right: 28 })
@@ -147,7 +150,7 @@ struct AddRoomPage {
   @Builder
   TypeGridBuilder() {
     Column() {
-      Text('房间类型').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('房间类型').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ left: 4, top: 24, bottom: 12 })
       Grid() {
         ForEach(this.roomTypes, (t: RoomTypeOption) => {
@@ -155,15 +158,15 @@ struct AddRoomPage {
             Column() {
               Text(t.emoji).fontSize(28)
               Text(t.label).fontSize(12)
-                .fontColor(this.selectedType === t.key ? C.wood : C.textSec)
+                .fontColor(this.selectedType === t.key ? this.t().wood : this.t().textSec)
                 .margin({ top: 4 })
             }
             .width('100%').height(78)
             .borderRadius(14)
-            .backgroundColor(this.selectedType === t.key ? C.woodLight : C.cardWhite)
+            .backgroundColor(this.selectedType === t.key ? this.t().woodLight : this.t().cardWhite)
             .border({
               width: this.selectedType === t.key ? 1.5 : 0,
-              color: C.gold
+              color: this.t().gold
             })
             .justifyContent(FlexAlign.Center)
             .alignItems(HorizontalAlign.Center)

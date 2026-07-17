@@ -9,7 +9,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { SceneApi } from '../api/SceneApi';
 import { UserApi } from '../api/UserApi';
 import { DeviceApi } from '../api/DeviceApi';
-import { C, deviceTypeVisual } from '../common/DesignTokens';
+import { deviceTypeVisual, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import {
   DeviceVO,
   SceneConfigureDTO,
@@ -33,6 +33,9 @@ interface DeviceSelection {
 @Entry
 @Component
 struct CreateScenePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State homeId: number = 0;
   @State sceneId: number = 0;
   @State isEdit: boolean = false;
@@ -252,8 +255,8 @@ struct CreateScenePage {
       this.TitleBarBuilder()
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -264,15 +267,15 @@ struct CreateScenePage {
             this.DeviceListBuilder()
             if (this.errorMsg) {
               Row() {
-                Text('⚠').fontSize(12).fontColor(C.danger)
-                Text(this.errorMsg).fontSize(13).fontColor(C.danger).margin({ left: 6 })
+                Text('⚠').fontSize(12).fontColor(this.t().danger)
+                Text(this.errorMsg).fontSize(13).fontColor(this.t().danger).margin({ left: 6 })
               }.width('100%').padding({ left: 28, top: 8 })
             }
             Button(this.isSubmitting ? '保存中…' : (this.isEdit ? '保存' : '创建场景'))
               .width('88%').height(48)
               .fontSize(16).fontWeight(FontWeight.Medium)
               .fontColor('#FFFFFF')
-              .backgroundColor(this.isSubmitting ? C.woodSoft : C.wood)
+              .backgroundColor(this.isSubmitting ? this.t().woodSoft : this.t().wood)
               .borderRadius(24)
               .margin({ top: 24, bottom: 32 })
               .enabled(!this.isSubmitting)
@@ -283,32 +286,32 @@ struct CreateScenePage {
         .layoutWeight(1).scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
       }
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
       Text(this.isEdit ? '编辑场景' : '创建场景').fontSize(18)
-        .fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        .fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
       Blank()
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   NameInputBuilder() {
     Column() {
-      Text('场景名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('场景名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ left: 4, top: 4, bottom: 10 })
       Row() {
         Text('✨').fontSize(18).margin({ right: 10 })
         TextInput({ placeholder: '例如:回家模式', text: this.name })
-          .placeholderColor(C.woodSoft)
-          .fontSize(15).fontColor(C.textPri)
+          .placeholderColor(this.t().woodSoft)
+          .fontSize(15).fontColor(this.t().textPri)
           .maxLength(20).layoutWeight(1)
           .backgroundColor(Color.Transparent).border({ width: 0 })
           .onChange((v: string) => { this.name = v; })
@@ -316,17 +319,17 @@ struct CreateScenePage {
           .onBlur(() => { this.nameFocus = false; })
       }
       .width('100%').height(54).borderRadius(14)
-      .backgroundColor(C.cardWhite)
-      .border({ width: this.nameFocus ? 1 : 0, color: C.gold })
+      .backgroundColor(this.t().cardWhite)
+      .border({ width: this.nameFocus ? 1 : 0, color: this.t().gold })
       .padding({ left: 16, right: 12 })
 
-      Text('场景描述(可选)').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('场景描述(可选)').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ left: 4, top: 16, bottom: 10 })
       Row() {
         Text('📝').fontSize(18).margin({ right: 10 })
         TextInput({ placeholder: '例如:打开客厅灯和空调', text: this.description })
-          .placeholderColor(C.woodSoft)
-          .fontSize(15).fontColor(C.textPri)
+          .placeholderColor(this.t().woodSoft)
+          .fontSize(15).fontColor(this.t().textPri)
           .maxLength(100).layoutWeight(1)
           .backgroundColor(Color.Transparent).border({ width: 0 })
           .onChange((v: string) => { this.description = v; })
@@ -334,8 +337,8 @@ struct CreateScenePage {
           .onBlur(() => { this.descFocus = false; })
       }
       .width('100%').height(54).borderRadius(14)
-      .backgroundColor(C.cardWhite)
-      .border({ width: this.descFocus ? 1 : 0, color: C.gold })
+      .backgroundColor(this.t().cardWhite)
+      .border({ width: this.descFocus ? 1 : 0, color: this.t().gold })
       .padding({ left: 16, right: 12 })
     }
     .width('100%').padding({ left: 28, right: 28 })
@@ -345,21 +348,21 @@ struct CreateScenePage {
   DeviceListBuilder() {
     Column() {
       Row() {
-        Text('选择设备').fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text('选择设备').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Blank()
         Text(`已选 ${this.selected.size} / ${this.allDevices.length}`)
-          .fontSize(12).fontColor(C.wood)
+          .fontSize(12).fontColor(this.t().wood)
       }
       .width('100%').padding({ left: 4, top: 24, bottom: 10 })
 
       if (this.allDevices.length === 0) {
         Column() {
           Text('📱').fontSize(40).opacity(0.5)
-          Text('暂无可控设备').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
-          Text('请先在「设备」中添加设备').fontSize(12).fontColor(C.textTert).margin({ top: 4 })
+          Text('暂无可控设备').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('请先在「设备」中添加设备').fontSize(12).fontColor(this.t().textTert).margin({ top: 4 })
         }
         .width('100%').padding(30)
-        .borderRadius(16).backgroundColor(C.cardWhite)
+        .borderRadius(16).backgroundColor(this.t().cardWhite)
         .alignItems(HorizontalAlign.Center)
       } else {
         ForEach(this.allDevices, (d: DeviceVO) => {
@@ -377,14 +380,14 @@ struct CreateScenePage {
         Stack({ alignContent: Alignment.Center }) {
           Circle().width(40).height(40).fill(deviceTypeVisual(d.typeId, d.typeName).bg)
           Image(d.status === 'on' ? deviceTypeVisual(d.typeId, d.typeName).iconOn : deviceTypeVisual(d.typeId, d.typeName).iconOff)
-            .width(24).height(24).fillColor(C.textPri)
+            .width(24).height(24).fillColor(this.t().textPri)
         }
         Column() {
-          Text(d.name).fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
-          Text(d.roomName).fontSize(11).fontColor(C.textSec).margin({ top: 2 })
+          Text(d.name).fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
+          Text(d.roomName).fontSize(11).fontColor(this.t().textSec).margin({ top: 2 })
         }
         .alignItems(HorizontalAlign.Start).margin({ left: 12 }).layoutWeight(1)
-        Checkbox().select(this.selected.has(d.id)).selectedColor(C.wood)
+        Checkbox().select(this.selected.has(d.id)).selectedColor(this.t().wood)
           .width(20).height(20)
           .onChange(() => { this.toggleDevice(d); })
       }
@@ -392,7 +395,7 @@ struct CreateScenePage {
 
       if (this.selected.has(d.id)) {
         Row() {
-          Text('目标状态').fontSize(12).fontColor(C.textSec).margin({ right: 8 })
+          Text('目标状态').fontSize(12).fontColor(this.t().textSec).margin({ right: 8 })
           this.StatusChip('开', 'on', d.id)
           this.StatusChip('关', 'off', d.id)
           this.StatusChip('制暖', 'warm', d.id)
@@ -403,17 +406,17 @@ struct CreateScenePage {
     }
     .width('100%').padding({ left: 14, right: 14, top: 12, bottom: 12 })
     .borderRadius(14)
-    .backgroundColor(C.cardWhite)
-    .border({ width: this.selected.has(d.id) ? 1 : 0, color: C.gold })
+    .backgroundColor(this.t().cardWhite)
+    .border({ width: this.selected.has(d.id) ? 1 : 0, color: this.t().gold })
     .margin({ top: 8 })
   }
 
   @Builder
   StatusChip(label: string, value: 'on' | 'off' | 'warm' | 'cold', deviceId: number) {
     Text(label).fontSize(11)
-      .fontColor(this.getStatusActive(deviceId, value) ? '#FFFFFF' : C.textSec)
+      .fontColor(this.getStatusActive(deviceId, value) ? '#FFFFFF' : this.t().textSec)
       .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-      .backgroundColor(this.getStatusActive(deviceId, value) ? C.wood : C.cardDark)
+      .backgroundColor(this.getStatusActive(deviceId, value) ? this.t().wood : this.t().cardDark)
       .borderRadius(10)
       .margin({ right: 6 })
       .onClick(() => { this.setStatus(deviceId, value); })

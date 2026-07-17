@@ -5,7 +5,7 @@ import { router, promptAction } from '@kit.ArkUI';
 import { RoomApi } from '../api/RoomApi';
 import { UserApi } from '../api/UserApi';
 import { DeviceApi } from '../api/DeviceApi';
-import { C, roleLabel } from '../common/DesignTokens';
+import { roleLabel, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { RoomVO, RoomDTO } from '../api/ApiTypes';
 import { showErrorToast, friendlyErrorMessage } from '../common/NetState';
 import { emitRoomChanged } from '../common/RoomEvents';
@@ -29,6 +29,9 @@ const NAME_MAX_LEN: number = 16; // 名称最大字符数
 @Component
 export struct RoomManagePage {
   // 路由参数
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State homeId: number = 0;
   @State homeRole: string = '';
   // 房间列表
@@ -197,8 +200,8 @@ export struct RoomManagePage {
         title: '放弃编辑?',
         message: '当前修改尚未保存,确定关闭吗?',
         buttons: [
-          { text: '继续编辑', color: C.textSec },
-          { text: '放弃', color: C.danger }
+          { text: '继续编辑', color: this.t().textSec },
+          { text: '放弃', color: this.t().danger }
         ]
       }).then((res) => {
         if (res.index === 1) {
@@ -308,8 +311,8 @@ export struct RoomManagePage {
       title: '删除房间',
       message: '确定删除「' + r.name + '」吗?\n该房间下的所有设备也会被移除。',
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then(async (res) => {
       if (res.index === 1) {
@@ -357,8 +360,8 @@ export struct RoomManagePage {
       this.TitleBarBuilder()
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -382,50 +385,50 @@ export struct RoomManagePage {
             .height(48).width('100%')
             .fontSize(16).fontWeight(FontWeight.Medium)
             .fontColor('#FFFFFF')
-            .backgroundColor(C.wood)
+            .backgroundColor(this.t().wood)
             .borderRadius(24)
-            .shadow({ radius: 12, color: C.shadow, offsetX: 0, offsetY: 4 })
+            .shadow({ radius: 12, color: this.t().shadow, offsetX: 0, offsetY: 4 })
             .onClick(() => { this.openCreateForm(); })
         }
         .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
-        .backgroundColor(C.bg)
-        .border({ width: { top: 0.5 }, color: C.border })
+        .backgroundColor(this.t().bg)
+        .border({ width: { top: 0.5 }, color: this.t().border })
       }
 
       if (this.showForm) this.FormDialogBuilder()
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text('房间管理').fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text('房间管理').fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .layoutWeight(1)
     }
     .width('100%').padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   RoleCardBuilder() {
     Row() {
       Stack({ alignContent: Alignment.Center }) {
-        Circle().width(44).height(44).fill(C.woodLight)
+        Circle().width(44).height(44).fill(this.t().woodLight)
         Text('🏠').fontSize(22)
       }
       Column() {
         Text('家庭 ID: ' + (this.homeId > 0 ? this.homeId.toString() : '--'))
-          .fontSize(14).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+          .fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Text('我的角色: ' + roleLabel(this.homeRole))
-          .fontSize(12).fontColor(C.textSec).margin({ top: 4 })
+          .fontSize(12).fontColor(this.t().textSec).margin({ top: 4 })
       }
       .alignItems(HorizontalAlign.Start).margin({ left: 12 }).layoutWeight(1)
     }
     .width('92%').padding({ top: 14, bottom: 14, left: 16, right: 16 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16 })
   }
 
@@ -437,7 +440,7 @@ export struct RoomManagePage {
       this.StatItem(this.homeId > 0 ? '已连接' : '未连接', '状态')
     }
     .width('92%').padding({ top: 14, bottom: 14 })
-    .borderRadius(16).backgroundColor(C.cardWhite)
+    .borderRadius(16).backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16, top: 12 })
     .justifyContent(FlexAlign.SpaceEvenly)
   }
@@ -445,8 +448,8 @@ export struct RoomManagePage {
   @Builder
   StatItem(value: string, label: string) {
     Column() {
-      Text(value).fontSize(20).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-      Text(label).fontSize(11).fontColor(C.textSec).margin({ top: 2 })
+      Text(value).fontSize(20).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+      Text(label).fontSize(11).fontColor(this.t().textSec).margin({ top: 2 })
     }
   }
 
@@ -461,18 +464,18 @@ export struct RoomManagePage {
   RoomListBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
         Text(`房间列表(${this.rooms.length})`)
-          .fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+          .fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri).letterSpacing(1)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
       if (this.rooms.length === 0) {
         Column() {
           Text('🏚').fontSize(48).opacity(0.5)
-          Text('还没有房间').fontSize(15).fontColor(C.textSec).margin({ top: 8 })
-          Text('点击下方按钮创建').fontSize(12).fontColor(C.wood).margin({ top: 6 })
+          Text('还没有房间').fontSize(15).fontColor(this.t().textSec).margin({ top: 8 })
+          Text('点击下方按钮创建').fontSize(12).fontColor(this.t().wood).margin({ top: 6 })
         }
         .width('100%').padding(40)
         .alignItems(HorizontalAlign.Center)
@@ -490,19 +493,19 @@ export struct RoomManagePage {
   RoomRowBuilder(r: RoomVO, isLast: boolean) {
     Row() {
       Stack({ alignContent: Alignment.Center }) {
-        Circle().width(50).height(50).fill(C.woodLight)
+        Circle().width(50).height(50).fill(this.t().woodLight)
         Text(this.getRoomEmoji(r.type)).fontSize(26)
       }
       Column() {
-        Text(r.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+        Text(r.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Row() {
           Text(this.roomTypes.find(t => t.key === r.type)?.label || r.type || '自定义')
-            .fontSize(11).fontColor(C.textSec)
+            .fontSize(11).fontColor(this.t().textSec)
           Text('  ·  ' + this.getDeviceCount(r.id) + ' 个设备')
-            .fontSize(11).fontColor(C.wood)
+            .fontSize(11).fontColor(this.t().wood)
           if (r.createTime) {
             Text('  ·  ' + r.createTime.substring(0, 10))
-              .fontSize(11).fontColor(C.textTert)
+              .fontSize(11).fontColor(this.t().textTert)
           }
         }
         .margin({ top: 4 })
@@ -511,26 +514,26 @@ export struct RoomManagePage {
 
       if (this.isOwner) {
         Text('编辑')
-          .fontSize(12).fontColor(C.wood)
+          .fontSize(12).fontColor(this.t().wood)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .backgroundColor(C.woodLight).borderRadius(8)
+          .backgroundColor(this.t().woodLight).borderRadius(8)
           .onClick(() => { this.openEditForm(r); })
         Text('删除')
-          .fontSize(12).fontColor(C.danger)
+          .fontSize(12).fontColor(this.t().danger)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .backgroundColor(C.dangerSoft).borderRadius(8)
+          .backgroundColor(this.t().dangerSoft).borderRadius(8)
           .margin({ left: 6 })
           .onClick(() => { this.confirmDelete(r); })
       } else {
         Text('查看')
-          .fontSize(12).fontColor(C.textSec)
+          .fontSize(12).fontColor(this.t().textSec)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .backgroundColor(C.cardDark).borderRadius(8)
+          .backgroundColor(this.t().cardDark).borderRadius(8)
           .onClick(() => { this.goToRoom(r); })
       }
     }
     .width('100%').padding({ left: 14, right: 14, top: 14, bottom: 14 })
-    .borderRadius(12).backgroundColor(C.cardWhite)
+    .borderRadius(12).backgroundColor(this.t().cardWhite)
     .margin({ bottom: isLast ? 0 : 8 })
     .onClick(() => { this.goToRoom(r); })
   }
@@ -546,9 +549,9 @@ export struct RoomManagePage {
         // 标题栏
         Row() {
           Text(this.isEdit ? '编辑房间' : '创建房间')
-            .fontSize(17).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+            .fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
             .layoutWeight(1)
-          Text('✕').fontSize(20).fontColor(C.textSec).padding({ left: 8 })
+          Text('✕').fontSize(20).fontColor(this.t().textSec).padding({ left: 8 })
             .onClick(() => { this.closeForm(); })
         }
         .width('100%').padding({ left: 20, right: 16, top: 18, bottom: 8 })
@@ -556,29 +559,29 @@ export struct RoomManagePage {
         // 房间预览卡片(显示当前选中的 emoji)
         Row() {
           Stack({ alignContent: Alignment.Center }) {
-            Circle().width(56).height(56).fill(C.woodLight)
+            Circle().width(56).height(56).fill(this.t().woodLight)
             Text(this.getCurrentEmoji()).fontSize(30)
           }
           Column() {
             Text(this.formName.trim() || '未命名房间')
               .fontSize(16).fontWeight(FontWeight.Medium)
-              .fontColor(this.formName.trim() ? C.textPri : C.textTert)
+              .fontColor(this.formName.trim() ? this.t().textPri : this.t().textTert)
               .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(this.roomTypes.find(t => t.key === this.formType)?.label || '自定义')
-              .fontSize(12).fontColor(C.textSec).margin({ top: 4 })
+              .fontSize(12).fontColor(this.t().textSec).margin({ top: 4 })
           }
           .alignItems(HorizontalAlign.Start).margin({ left: 14 }).layoutWeight(1)
         }
         .width('92%').padding({ left: 14, right: 14, top: 12, bottom: 12 })
-        .borderRadius(14).backgroundColor(C.inputBg)
+        .borderRadius(14).backgroundColor(this.t().inputBg)
         .margin({ left: 20, right: 20, top: 4, bottom: 12 })
 
         // 成功提示(创建成功后展示)
         if (this.justCreated) {
           Row() {
-            Text('✓').fontSize(14).fontColor(C.success)
+            Text('✓').fontSize(14).fontColor(this.t().success)
             Text('「' + this.justCreatedName + '」已创建')
-              .fontSize(13).fontColor(C.success).margin({ left: 6 })
+              .fontSize(13).fontColor(this.t().success).margin({ left: 6 })
           }
           .width('92%').padding({ left: 14, right: 14, top: 10, bottom: 10 })
           .borderRadius(10)
@@ -595,8 +598,8 @@ export struct RoomManagePage {
         // 错误信息
         if (this.errorMsg) {
           Row() {
-            Text('⚠').fontSize(12).fontColor(C.danger)
-            Text(this.errorMsg).fontSize(12).fontColor(C.danger).margin({ left: 6 })
+            Text('⚠').fontSize(12).fontColor(this.t().danger)
+            Text(this.errorMsg).fontSize(12).fontColor(this.t().danger).margin({ left: 6 })
               .layoutWeight(1)
           }
           .width('100%').padding({ left: 20, right: 20, top: 8 })
@@ -607,27 +610,27 @@ export struct RoomManagePage {
           // 创建成功后的按钮组
           Row() {
             Button('完成')
-              .height(44).layoutWeight(1).fontSize(15).fontColor(C.textSec)
-              .backgroundColor(C.inputBg).borderRadius(22)
+              .height(44).layoutWeight(1).fontSize(15).fontColor(this.t().textSec)
+              .backgroundColor(this.t().inputBg).borderRadius(22)
               .onClick(() => { this.closeForm(); })
             Button('再添加一个')
               .height(44).layoutWeight(1).fontSize(15).fontWeight(FontWeight.Medium)
               .fontColor('#FFFFFF')
-              .backgroundColor(C.wood).borderRadius(22).margin({ left: 12 })
+              .backgroundColor(this.t().wood).borderRadius(22).margin({ left: 12 })
               .onClick(() => { this.addAnother(); })
           }
           .width('100%').padding({ left: 20, right: 20, top: 18, bottom: 20 })
         } else {
           Row() {
             Button('取消')
-              .height(44).layoutWeight(1).fontSize(15).fontColor(C.textSec)
-              .backgroundColor(C.inputBg).borderRadius(22)
+              .height(44).layoutWeight(1).fontSize(15).fontColor(this.t().textSec)
+              .backgroundColor(this.t().inputBg).borderRadius(22)
               .enabled(!this.isSubmitting)
               .onClick(() => { this.closeForm(); })
             Button(this.isSubmitting ? (this.isEdit ? '保存中…' : '创建中…') : (this.isEdit ? '保存' : '创建'))
               .height(44).layoutWeight(1).fontSize(15).fontWeight(FontWeight.Medium)
               .fontColor('#FFFFFF')
-              .backgroundColor(this.isSubmitting ? C.woodSoft : C.wood)
+              .backgroundColor(this.isSubmitting ? this.t().woodSoft : this.t().wood)
               .borderRadius(22).margin({ left: 12 })
               .enabled(!this.isSubmitting)
               .onClick(() => { this.submitForm(); })
@@ -636,7 +639,7 @@ export struct RoomManagePage {
         }
       }
       .width('90%')
-      .borderRadius(20).backgroundColor(C.cardWhite)
+      .borderRadius(20).backgroundColor(this.t().cardWhite)
       .shadow({ radius: 24, color: 'rgba(0,0,0,0.18)', offsetX: 0, offsetY: 8 })
     }
     .width('100%').height('100%').position({ x: 0, y: 0 })
@@ -647,25 +650,25 @@ export struct RoomManagePage {
   FormFieldBuilder() {
     Column() {
       Row() {
-        Text('房间名称').fontSize(13).fontColor(C.textSec).layoutWeight(1)
+        Text('房间名称').fontSize(13).fontColor(this.t().textSec).layoutWeight(1)
         Text(this.formName.length + '/' + NAME_MAX_LEN)
-          .fontSize(11).fontColor(this.formName.length > NAME_MAX_LEN ? C.danger : C.textTert)
+          .fontSize(11).fontColor(this.formName.length > NAME_MAX_LEN ? this.t().danger : this.t().textTert)
       }
       .width('100%').padding({ left: 20, right: 20, bottom: 6 })
 
       Row() {
         TextInput({ text: this.formName, placeholder: '请输入房间名称(例如:主卧)' })
-          .fontSize(15).fontColor(C.textPri)
+          .fontSize(15).fontColor(this.t().textPri)
           .layoutWeight(1).height(44)
-          .backgroundColor(C.inputBg).borderRadius(8)
+          .backgroundColor(this.t().inputBg).borderRadius(8)
           .padding({ left: 12, right: 12 })
           .maxLength(NAME_MAX_LEN)
-          .border({ width: this.nameFocus ? 1 : 0, color: C.gold })
+          .border({ width: this.nameFocus ? 1 : 0, color: this.t().gold })
           .onChange((v: string) => { this.formName = v; })
           .onFocus(() => { this.nameFocus = true; })
           .onBlur(() => { this.nameFocus = false; })
         if (this.formName.length > 0) {
-          Text('×').fontSize(18).fontColor(C.textTert)
+          Text('×').fontSize(18).fontColor(this.t().textTert)
             .padding({ left: 8, right: 4 })
             .onClick(() => { this.formName = ''; })
         }
@@ -679,7 +682,7 @@ export struct RoomManagePage {
   @Builder
   TypeSelectorBuilder() {
     Column() {
-      Text('房间类型').fontSize(13).fontColor(C.textSec)
+      Text('房间类型').fontSize(13).fontColor(this.t().textSec)
         .width('100%').padding({ left: 20, top: 14, bottom: 8 })
 
       List() {
@@ -688,8 +691,8 @@ export struct RoomManagePage {
             Column() {
               // 分组标题
               Row() {
-                Text(g.label).fontSize(12).fontColor(C.textTert).letterSpacing(1)
-                Column().layoutWeight(1).height(0.5).backgroundColor(C.border)
+                Text(g.label).fontSize(12).fontColor(this.t().textTert).letterSpacing(1)
+                Column().layoutWeight(1).height(0.5).backgroundColor(this.t().border)
                   .margin({ left: 8 })
               }
               .width('100%').padding({ top: 4, bottom: 8 })
@@ -701,15 +704,15 @@ export struct RoomManagePage {
                     Column() {
                       Text(t.emoji).fontSize(22)
                       Text(t.label).fontSize(11)
-                        .fontColor(this.formType === t.key ? C.wood : C.textSec)
+                        .fontColor(this.formType === t.key ? this.t().wood : this.t().textSec)
                         .margin({ top: 2 })
                     }
                     .width('100%').height(60)
                     .borderRadius(12)
-                    .backgroundColor(this.formType === t.key ? C.woodLight : C.inputBg)
+                    .backgroundColor(this.formType === t.key ? this.t().woodLight : this.t().inputBg)
                     .border({
                       width: this.formType === t.key ? 1.5 : 0,
-                      color: C.gold
+                      color: this.t().gold
                     })
                     .justifyContent(FlexAlign.Center)
                     .alignItems(HorizontalAlign.Center)

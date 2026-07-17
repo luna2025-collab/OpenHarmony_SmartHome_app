@@ -4,7 +4,7 @@
 import { router, promptAction } from '@kit.ArkUI';
 import { DeviceApi } from '../api/DeviceApi';
 import { CommandApi } from '../api/CommandApi';
-import { C, deviceTypeVisual } from '../common/DesignTokens';
+import { deviceTypeVisual, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { DeviceVO, DeviceDataVO, CommandVO, EnvironmentDataVO } from '../api/ApiTypes';
 import { showErrorToast, friendlyErrorMessage } from '../common/NetState';
 import { emitDeviceChanged } from '../common/DeviceEvents';
@@ -21,6 +21,9 @@ interface ControlNavParams {
 @Component
 export struct DeviceControlPage {
   // 设备信息
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State deviceId: number = 0;
   @State deviceName: string = '设备';
   @State deviceType: string = '';
@@ -168,8 +171,8 @@ export struct DeviceControlPage {
       title: '删除设备',
       message: `确定要删除「${this.deviceName}」吗?\n删除后将无法恢复,关联的场景配置也会失效。`,
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then((r) => {
       if (r.index === 1) {
@@ -201,8 +204,8 @@ export struct DeviceControlPage {
       title: this.deviceName,
       message: '设备操作',
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除设备', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除设备', color: this.t().danger }
       ]
     }).then((r) => {
       if (r.index === 1) {
@@ -264,8 +267,8 @@ export struct DeviceControlPage {
       this.TitleBarBuilder()
       if (this.loading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -284,30 +287,30 @@ export struct DeviceControlPage {
         .scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
       }
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
-      Text('‹').fontSize(28).fontColor(C.textPri).padding({ right: 8 })
+      Text('‹').fontSize(28).fontColor(this.t().textPri).padding({ right: 8 })
         .onClick(() => { router.back(); })
-      Text(this.deviceName).fontSize(18).fontWeight(FontWeight.Medium).fontColor(C.textPri)
+      Text(this.deviceName).fontSize(18).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .layoutWeight(1)
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       // 状态指示
       Row() {
         Circle({ width: 8, height: 8 })
-          .fill(this.deviceStatus === 'on' ? C.success : C.textTert)
+          .fill(this.deviceStatus === 'on' ? this.t().success : this.t().textTert)
         Text(this.deviceStatus === 'on' ? '运行中' : '已关闭')
-          .fontSize(12).fontColor(C.textSec).margin({ left: 6 })
+          .fontSize(12).fontColor(this.t().textSec).margin({ left: 6 })
       }
       // 更多操作(删除设备)
       Stack({ alignContent: Alignment.Center }) {
         if (this.isDeleting) {
-          LoadingProgress().width(20).height(20).color(C.wood)
+          LoadingProgress().width(20).height(20).color(this.t().wood)
         } else {
-          Text('···').fontSize(22).fontColor(C.textSec)
+          Text('···').fontSize(22).fontColor(this.t().textSec)
             .padding({ left: 12, right: 4 })
             .onClick(() => { this.openDeviceMenu(); })
         }
@@ -315,7 +318,7 @@ export struct DeviceControlPage {
       .width(40).height(40)
     }
     .width('100%').padding({ left: 18, right: 12, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
@@ -324,17 +327,17 @@ export struct DeviceControlPage {
       Stack({ alignContent: Alignment.Center }) {
         Circle().width(96).height(96).fill(deviceTypeVisual(this.deviceTypeId, this.deviceType).bg)
         Text(this.deviceStatus === 'on' ? '🔓' : '🔒')
-        .fontSize(40).fontColor(this.deviceStatus === 'on' ? '#FFFFFF' : C.textSec)
+        .fontSize(40).fontColor(this.deviceStatus === 'on' ? '#FFFFFF' : this.t().textSec)
       }
-      Text(this.deviceName).fontSize(20).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+      Text(this.deviceName).fontSize(20).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
         .margin({ top: 14 })
-      Text(this.deviceType).fontSize(13).fontColor(C.textSec)
+      Text(this.deviceType).fontSize(13).fontColor(this.t().textSec)
         .padding({ left: 12, right: 12, top: 4, bottom: 4 })
-        .backgroundColor(C.cardDark).borderRadius(10)
+        .backgroundColor(this.t().cardDark).borderRadius(10)
         .margin({ top: 8 })
       if (this.lastAction) {
         Text('最近操作: ' + this.lastAction)
-          .fontSize(11).fontColor(C.textTert)
+          .fontSize(11).fontColor(this.t().textTert)
           .margin({ top: 10 })
       }
     }
@@ -342,11 +345,11 @@ export struct DeviceControlPage {
     .borderRadius(20)
     .linearGradient({
       direction: GradientDirection.Top,
-      colors: [[C.cardWhite, 0.0], [C.cardWhiteWarm, 1.0]]
+      colors: [[this.t().cardWhite, 0.0], [this.t().cardWhiteWarm, 1.0]]
     })
     .margin({ left: 16, right: 16 })
     .alignItems(HorizontalAlign.Center)
-    .shadow({ radius: 16, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+    .shadow({ radius: 16, color: this.t().shadowLight, offsetX: 0, offsetY: 4 })
   }
 
   /** 根据设备类型渲染对应控制面板 */
@@ -376,35 +379,35 @@ export struct DeviceControlPage {
   LightPanelBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('灯控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 1/2').fontSize(11).fontColor(C.textTert)
+        Text('灯控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 1/2').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
       Row() {
-        this.ControlButton('💡', '开灯', 'TURN_ON', C.success, this.deviceStatus === 'on')
-        this.ControlButton('🌙', '关灯', 'TURN_OFF', C.textSec, this.deviceStatus !== 'on')
+        this.ControlButton('💡', '开灯', 'TURN_ON', this.t().success, this.deviceStatus === 'on')
+        this.ControlButton('🌙', '关灯', 'TURN_OFF', this.t().textSec, this.deviceStatus !== 'on')
       }
       .width('100%')
       .padding({ top: 8 })
 
       Row() {
         Toggle({ type: ToggleType.Switch, isOn: this.deviceStatus === 'on' })
-          .selectedColor(C.success)
+          .selectedColor(this.t().success)
           .width(56).height(32)
           .onChange((v: boolean) => {
             this.sendCommand(v ? 'TURN_ON' : 'TURN_OFF', v ? '开灯' : '关灯');
           })
-        Text('一键开关').fontSize(13).fontColor(C.textSec).margin({ left: 12 })
+        Text('一键开关').fontSize(13).fontColor(this.t().textSec).margin({ left: 12 })
         Blank()
         Text(this.deviceStatus === 'on' ? '当前: 开' : '当前: 关')
-          .fontSize(13).fontColor(this.deviceStatus === 'on' ? C.success : C.textSec)
+          .fontSize(13).fontColor(this.deviceStatus === 'on' ? this.t().success : this.t().textSec)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 16, bottom: 16 })
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
       .margin({ top: 8 })
     }
     .width('92%').padding({ top: 4 })
@@ -416,10 +419,10 @@ export struct DeviceControlPage {
   ACPanelBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('空调控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 3-7').fontSize(11).fontColor(C.textTert)
+        Text('空调控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 3-7').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -427,16 +430,16 @@ export struct DeviceControlPage {
       Column() {
         Row() {
           Column() {
-            Text('电源').fontSize(12).fontColor(C.textSec)
+            Text('电源').fontSize(12).fontColor(this.t().textSec)
             Text(this.deviceStatus === 'on' ? '开' : '关')
               .fontSize(22).fontWeight(FontWeight.Bold)
-              .fontColor(this.deviceStatus === 'on' ? C.success : C.textSec)
+              .fontColor(this.deviceStatus === 'on' ? this.t().success : this.t().textSec)
               .margin({ top: 4 })
           }
           .layoutWeight(1).alignItems(HorizontalAlign.Center)
 
           Column() {
-            Text('模式').fontSize(12).fontColor(C.textSec)
+            Text('模式').fontSize(12).fontColor(this.t().textSec)
             Text(this.acMode === 'cold' ? '❄ 冷' : '☀ 暖')
               .fontSize(22).fontWeight(FontWeight.Bold)
               .fontColor(this.acMode === 'cold' ? '#3E8FA6' : '#D87A4E')
@@ -445,20 +448,20 @@ export struct DeviceControlPage {
           .layoutWeight(1).alignItems(HorizontalAlign.Center)
 
           Column() {
-            Text('设定温度').fontSize(12).fontColor(C.textSec)
+            Text('设定温度').fontSize(12).fontColor(this.t().textSec)
             Text(this.acTemp + '°')
               .fontSize(22).fontWeight(FontWeight.Bold)
-              .fontColor(C.wood).margin({ top: 4 })
+              .fontColor(this.t().wood).margin({ top: 4 })
           }
           .layoutWeight(1).alignItems(HorizontalAlign.Center)
         }
         .width('100%').padding({ top: 20, bottom: 20 })
       }
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
 
       // 开关按钮
       Row() {
-        this.ControlButton('⏻', '开关', 'AC_TOGGLE', C.wood, this.deviceStatus === 'on')
+        this.ControlButton('⏻', '开关', 'AC_TOGGLE', this.t().wood, this.deviceStatus === 'on')
         this.ControlButton('❄', '制冷', 'AC_COLD', '#3E8FA6', this.acMode === 'cold')
         this.ControlButton('☀', '制暖', 'AC_WARM', '#D87A4E', this.acMode === 'warm')
       }
@@ -470,28 +473,28 @@ export struct DeviceControlPage {
           .width(64).height(64)
           .fontSize(28).fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
-          .backgroundColor(C.wood)
+          .backgroundColor(this.t().wood)
           .borderRadius(32)
           .enabled(!this.isOperating && this.acTemp > 16)
           .onClick(() => { this.sendCommand('AC_TEMP_DOWN', '温度 -1'); })
         Column() {
-          Text('调节温度').fontSize(12).fontColor(C.textSec)
+          Text('调节温度').fontSize(12).fontColor(this.t().textSec)
           Text(this.acTemp + '°C').fontSize(28).fontWeight(FontWeight.Bold)
-            .fontColor(C.textPri).margin({ top: 4 })
+            .fontColor(this.t().textPri).margin({ top: 4 })
         }
         .layoutWeight(1).alignItems(HorizontalAlign.Center)
         Button('+')
           .width(64).height(64)
           .fontSize(28).fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
-          .backgroundColor(C.wood)
+          .backgroundColor(this.t().wood)
           .borderRadius(32)
           .enabled(!this.isOperating && this.acTemp < 30)
           .onClick(() => { this.sendCommand('AC_TEMP_UP', '温度 +1'); })
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 16, bottom: 16 })
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
       .margin({ top: 12 })
     }
     .width('92%').padding({ top: 4 })
@@ -503,10 +506,10 @@ export struct DeviceControlPage {
   ACPanelBuilderGL() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('空调控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 3-7').fontSize(11).fontColor(C.textTert)
+        Text('空调控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 3-7').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -514,16 +517,16 @@ export struct DeviceControlPage {
       Column() {
         Row() {
           Column() {
-            Text('电源').fontSize(12).fontColor(C.textSec)
+            Text('电源').fontSize(12).fontColor(this.t().textSec)
             Text(this.deviceStatus === 'on' ? '开' : '关')
               .fontSize(22).fontWeight(FontWeight.Bold)
-              .fontColor(this.deviceStatus === 'on' ? C.success : C.textSec)
+              .fontColor(this.deviceStatus === 'on' ? this.t().success : this.t().textSec)
               .margin({ top: 4 })
           }
           .layoutWeight(1).alignItems(HorizontalAlign.Center)
 
           Column() {
-            Text('模式').fontSize(12).fontColor(C.textSec)
+            Text('模式').fontSize(12).fontColor(this.t().textSec)
             Text(this.acModeGL === 'cold' ? '❄ 冷' : '☀ 暖')
               .fontSize(22).fontWeight(FontWeight.Bold)
               .fontColor(this.acModeGL === 'cold' ? '#3E8FA6' : '#D87A4E')
@@ -532,20 +535,20 @@ export struct DeviceControlPage {
           .layoutWeight(1).alignItems(HorizontalAlign.Center)
 
           Column() {
-            Text('设定温度').fontSize(12).fontColor(C.textSec)
+            Text('设定温度').fontSize(12).fontColor(this.t().textSec)
             Text(this.acTemp + '°')
               .fontSize(22).fontWeight(FontWeight.Bold)
-              .fontColor(C.wood).margin({ top: 4 })
+              .fontColor(this.t().wood).margin({ top: 4 })
           }
           .layoutWeight(1).alignItems(HorizontalAlign.Center)
         }
         .width('100%').padding({ top: 20, bottom: 20 })
       }
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
 
       // 开关按钮
       Row() {
-        this.ControlButton('⏻', '开关', 'AC_TOGGLE', C.wood, this.deviceStatus === 'on')
+        this.ControlButton('⏻', '开关', 'AC_TOGGLE', this.t().wood, this.deviceStatus === 'on')
         this.ControlButton('❄', '制冷', 'AC_COLD', '#3E8FA6', this.acMode === 'cold')
         this.ControlButton('☀', '制暖', 'AC_WARM', '#D87A4E', this.acMode === 'warm')
       }
@@ -557,28 +560,28 @@ export struct DeviceControlPage {
           .width(64).height(64)
           .fontSize(28).fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
-          .backgroundColor(C.wood)
+          .backgroundColor(this.t().wood)
           .borderRadius(32)
           .enabled(!this.isOperating && this.acTemp > 16)
           .onClick(() => { this.sendCommand('AC_TEMP_DOWN_GL', '温度 -1'); })
         Column() {
-          Text('调节温度').fontSize(12).fontColor(C.textSec)
+          Text('调节温度').fontSize(12).fontColor(this.t().textSec)
           Text(this.acTemp + '°C').fontSize(28).fontWeight(FontWeight.Bold)
-            .fontColor(C.textPri).margin({ top: 4 })
+            .fontColor(this.t().textPri).margin({ top: 4 })
         }
         .layoutWeight(1).alignItems(HorizontalAlign.Center)
         Button('+')
           .width(64).height(64)
           .fontSize(28).fontWeight(FontWeight.Bold)
           .fontColor('#FFFFFF')
-          .backgroundColor(C.wood)
+          .backgroundColor(this.t().wood)
           .borderRadius(32)
           .enabled(!this.isOperating && this.acTemp < 30)
           .onClick(() => { this.sendCommand('AC_TEMP_UP', '温度 +1'); })
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 16, bottom: 16 })
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
       .margin({ top: 12 })
     }
     .width('92%').padding({ top: 4 })
@@ -590,34 +593,34 @@ export struct DeviceControlPage {
   DoorPanelBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('门锁控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 10/11').fontSize(11).fontColor(C.textTert)
+        Text('门锁控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 10/11').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
       Row() {
         Column() {
           Stack({ alignContent: Alignment.Center }) {
-            Circle().width(80).height(80).fill(this.deviceStatus === 'on' ? C.success : C.cardDark)
+            Circle().width(80).height(80).fill(this.deviceStatus === 'on' ? this.t().success : this.t().cardDark)
             Image(this.deviceStatus === 'on' ? deviceTypeVisual(6, 'LOCK').iconOn : deviceTypeVisual(6, 'LOCK').iconOff)
               .width(48).height(48)
-              .fillColor(this.deviceStatus === 'on' ? '#FFFFFF' : C.textSec)
+              .fillColor(this.deviceStatus === 'on' ? '#FFFFFF' : this.t().textSec)
           }
           Text(this.deviceStatus === 'on' ? '已开锁' : '已上锁')
             .fontSize(15).fontWeight(FontWeight.Medium)
-            .fontColor(this.deviceStatus === 'on' ? C.success : C.textSec)
+            .fontColor(this.deviceStatus === 'on' ? this.t().success : this.t().textSec)
             .margin({ top: 12 })
         }
         .layoutWeight(1).alignItems(HorizontalAlign.Center)
         .padding({ top: 20, bottom: 20 })
       }
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
 
       Row() {
-        this.ControlButton('🔓', '开门', 'DOOR_OPEN', C.success, this.deviceStatus === 'on')
-        this.ControlButton('🔒', '关门', 'DOOR_CLOSE', C.textSec, this.deviceStatus !== 'on')
+        this.ControlButton('🔓', '开门', 'DOOR_OPEN', this.t().success, this.deviceStatus === 'on')
+        this.ControlButton('🔒', '关门', 'DOOR_CLOSE', this.t().textSec, this.deviceStatus !== 'on')
       }
       .width('100%').margin({ top: 12 })
     }
@@ -630,15 +633,15 @@ export struct DeviceControlPage {
   GenericSwitchPanelBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('开关控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 1/2').fontSize(11).fontColor(C.textTert)
+        Text('开关控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 1/2').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
       Row() {
-        this.ControlButton('关', '关闭', 'TURN_OFF', C.textSec, this.deviceStatus !== 'on')
+        this.ControlButton('关', '关闭', 'TURN_OFF', this.t().textSec, this.deviceStatus !== 'on')
       }
       .width('100%').padding({ top: 8 })
     }
@@ -651,27 +654,27 @@ export struct DeviceControlPage {
   CurtainPanelBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('窗帘控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 14/16').fontSize(11).fontColor(C.textTert)
+        Text('窗帘控制').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 14/16').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
       // 当前状态
       Row() {
-        Text('当前状态').fontSize(13).fontColor(C.textSec)
+        Text('当前状态').fontSize(13).fontColor(this.t().textSec)
         Blank()
         Text(this.deviceStatus === 'on' ? '已打开' : (this.deviceStatus === 'off' ? '已关闭' : '未知'))
-          .fontSize(13).fontColor(this.deviceStatus === 'on' ? C.success : C.textPri)
+          .fontSize(13).fontColor(this.deviceStatus === 'on' ? this.t().success : this.t().textPri)
           .fontWeight(FontWeight.Medium)
       }
       .width('100%').padding({ left: 4, right: 4, top: 4, bottom: 10 })
 
       // 打开 / 停止 / 关闭 三个按钮
       Row() {
-        this.ControlButton('🪟', '打开', 'CURTAIN_OPEN', C.success, this.deviceStatus === 'on')
-        this.ControlButton('🌙', '关闭', 'CURTAIN_CLOSE', C.textSec, this.deviceStatus === 'off')
+        this.ControlButton('🪟', '打开', 'CURTAIN_OPEN', this.t().success, this.deviceStatus === 'on')
+        this.ControlButton('🌙', '关闭', 'CURTAIN_CLOSE', this.t().textSec, this.deviceStatus === 'off')
       }
       .width('100%').padding({ top: 8 })
     }
@@ -683,11 +686,11 @@ export struct DeviceControlPage {
   NoControlPanelBuilder() {
     Column() {
       Text('该设备类型暂未提供快捷控制')
-        .fontSize(13).fontColor(C.textSec)
+        .fontSize(13).fontColor(this.t().textSec)
         .padding({ top: 16, bottom: 16 })
         .width('100%').textAlign(TextAlign.Center)
     }
-    .width('92%').borderRadius(12).backgroundColor(C.cardWhite)
+    .width('92%').borderRadius(12).backgroundColor(this.t().cardWhite)
     .margin({ left: 16, right: 16, top: 16 })
   }
 
@@ -700,11 +703,11 @@ export struct DeviceControlPage {
       Text(icon)
       .fontSize(28)
       .width('100%').height(64)
-      .backgroundColor(isActive ? color : C.cardDark)
+      .backgroundColor(isActive ? color : this.t().cardDark)
       .borderRadius(12)
       .textAlign(TextAlign.Center)
-      .fontColor(isActive ? '#FFFFFF' : C.textSec)
-      Text(label).fontSize(12).fontColor(C.textPri).margin({ top: 6 })
+      .fontColor(isActive ? '#FFFFFF' : this.t().textSec)
+      Text(label).fontSize(12).fontColor(this.t().textPri).margin({ top: 6 })
     }
     .layoutWeight(1)
     .padding({ left: 4, right: 4, top: 4, bottom: 4 })
@@ -726,10 +729,10 @@ export struct DeviceControlPage {
   SensorContentBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text('传感器数据').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri)
-        Text('  ·  命令 8/9').fontSize(11).fontColor(C.textTert)
+        Text('传感器数据').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.t().textPri)
+        Text('  ·  命令 8/9').fontSize(11).fontColor(this.t().textTert)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -738,25 +741,25 @@ export struct DeviceControlPage {
         Column() {
           ForEach(this.getSensorEntries(), (e: [string, string]) => {
             Row() {
-              Text(this.formatSensorKey(e[0])).fontSize(14).fontColor(C.textSec).layoutWeight(1)
+              Text(this.formatSensorKey(e[0])).fontSize(14).fontColor(this.t().textSec).layoutWeight(1)
               Text(this.formatSensorValue(e[0], e[1])).fontSize(20).fontWeight(FontWeight.Bold)
-                .fontColor(C.textPri)
+                .fontColor(this.t().textPri)
             }
             .width('100%').padding({ top: 12, bottom: 12 })
             if (this.getSensorEntries().indexOf(e) < this.getSensorEntries().length - 1) {
-              Row().width('100%').height(0.5).backgroundColor(C.border)
+              Row().width('100%').height(0.5).backgroundColor(this.t().border)
             }
           }, (e: [string, string]) => e[0])
         }
         .width('100%').padding({ left: 16, right: 16, top: 4, bottom: 4 })
-        .borderRadius(12).backgroundColor(C.cardWhite)
+        .borderRadius(12).backgroundColor(this.t().cardWhite)
       } else {
         Row() {
-          Text('点击下方按钮采集最新数据').fontSize(12).fontColor(C.textTert)
+          Text('点击下方按钮采集最新数据').fontSize(12).fontColor(this.t().textTert)
         }
         .width('100%').padding({ top: 30, bottom: 30 })
         .justifyContent(FlexAlign.Center)
-        .borderRadius(12).backgroundColor(C.cardWhite)
+        .borderRadius(12).backgroundColor(this.t().cardWhite)
       }
 
       // 采集按钮
@@ -764,7 +767,7 @@ export struct DeviceControlPage {
         .width('100%').height(46)
         .fontSize(15).fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
-        .backgroundColor(this.isReading ? C.woodSoft : C.wood)
+        .backgroundColor(this.isReading ? this.t().woodSoft : this.t().wood)
         .borderRadius(23)
         .margin({ top: 12 })
         .enabled(!this.isReading)
@@ -824,10 +827,10 @@ export struct DeviceControlPage {
   CommandListContentBuilder() {
     Column() {
       Row() {
-        Column().width(14).height(2).backgroundColor(C.gold)
+        Column().width(14).height(2).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
         Text(`设备指令(${this.commands.length})`).fontSize(15).fontWeight(FontWeight.Bold)
-          .fontColor(C.textPri)
+          .fontColor(this.t().textPri)
       }
       .width('100%').padding({ left: 4, top: 20, bottom: 10 })
 
@@ -837,10 +840,10 @@ export struct DeviceControlPage {
             Row() {
               Column() {
                 Text(cmd.description || cmd.command).fontSize(14).fontWeight(FontWeight.Medium)
-                  .fontColor(C.textPri)
+                  .fontColor(this.t().textPri)
                 Row() {
-                  Text(cmd.command).fontSize(11).fontColor(C.textSec)
-                  Text('  →  ' + (cmd.resultStatus || '?')).fontSize(11).fontColor(C.wood)
+                  Text(cmd.command).fontSize(11).fontColor(this.t().textSec)
+                  Text('  →  ' + (cmd.resultStatus || '?')).fontSize(11).fontColor(this.t().wood)
                 }
                 .margin({ top: 3 })
               }
@@ -848,20 +851,20 @@ export struct DeviceControlPage {
               Button('执行')
                 .height(28).fontSize(12)
                 .fontColor('#FFFFFF')
-                .backgroundColor(C.wood).borderRadius(14)
+                .backgroundColor(this.t().wood).borderRadius(14)
                 .padding({ left: 12, right: 12 })
                 .onClick(() => { this.runCommandById(cmd); })
             }
             .width('100%')
             if (idx < this.commands.length - 1) {
-              Row().width('100%').height(0.5).backgroundColor(C.border).margin({ top: 10 })
+              Row().width('100%').height(0.5).backgroundColor(this.t().border).margin({ top: 10 })
             }
           }
           .padding({ top: 12, bottom: 12 })
         }, (cmd: CommandVO) => `cmd_${cmd.id}`)
       }
       .width('100%').padding({ left: 16, right: 16 })
-      .borderRadius(12).backgroundColor(C.cardWhite)
+      .borderRadius(12).backgroundColor(this.t().cardWhite)
     }
     .width('92%').padding({ top: 4 })
     .margin({ left: 16, right: 16, top: 4 })
@@ -888,11 +891,11 @@ export struct DeviceControlPage {
   ActionFooterBuilder() {
     Column() {
       Row() {
-        Text('设备 ID').fontSize(11).fontColor(C.textTert)
-        Text('#' + this.deviceId.toString()).fontSize(11).fontColor(C.textSec)
+        Text('设备 ID').fontSize(11).fontColor(this.t().textTert)
+        Text('#' + this.deviceId.toString()).fontSize(11).fontColor(this.t().textSec)
         Blank()
-        Text('可用指令').fontSize(11).fontColor(C.textTert)
-        Text(this.commands.length + ' 个').fontSize(11).fontColor(C.textSec)
+        Text('可用指令').fontSize(11).fontColor(this.t().textTert)
+        Text(this.commands.length + ' 个').fontSize(11).fontColor(this.t().textSec)
       }
       .width('100%').padding({ left: 4, right: 4, top: 24, bottom: 4 })
     }

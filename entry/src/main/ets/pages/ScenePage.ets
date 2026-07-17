@@ -6,15 +6,25 @@ import { router, promptAction } from '@kit.ArkUI';
 import { SceneApi } from '../api/SceneApi';
 import { UserApi } from '../api/UserApi';
 import { DeviceApi } from '../api/DeviceApi';
-import { C } from '../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 import { SceneVO, DeviceVO, SceneDTO, SceneConfigureDTO, SceneDeviceConfigItem } from '../api/ApiTypes';
 import { CreateSceneNavParams } from '../common/NavParams';
 import { SMART_SCENE_PRESETS, SmartScenePreset, matchPresetActions } from '../common/SmartScenePresets';
 import { onSceneChanged, emitSceneChanged } from '../common/SceneEvents';
 
+/** 通用按压缩放样式(供 stateStyles 引用,避免内联箭头函数触发 ArkTS 严格检查) */
+@Styles function pressScale90() { .scale({ x: 0.9, y: 0.9 }) }
+@Styles function pressScale92() { .scale({ x: 0.92, y: 0.92 }) }
+@Styles function pressScale96() { .scale({ x: 0.96, y: 0.96 }) }
+@Styles function pressScale97() { .scale({ x: 0.97, y: 0.97 }) }
+@Styles function pressScale98() { .scale({ x: 0.98, y: 0.98 }) }
+
 @Entry
 @Component
 export struct ScenePage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State scenes: SceneVO[] = [];
   @State homeId: number = 0;
   @State homeName: string = '';
@@ -132,8 +142,8 @@ export struct ScenePage {
       title: '删除场景',
       message: `确定删除「${s.name}」吗?`,
       buttons: [
-        { text: '取消', color: C.textSec },
-        { text: '删除', color: C.danger }
+        { text: '取消', color: this.t().textSec },
+        { text: '删除', color: this.t().danger }
       ]
     }).then(async (r) => {
       if (r.index === 1) {
@@ -151,19 +161,20 @@ export struct ScenePage {
     });
   }
 
-  // private getSceneEmoji(name: string): string {
-  //   const n = (name || '').toLowerCase();
-  //   if (n.includes('回家')) return '🏡';
-  //   if (n.includes('离家') || n.includes('外出')) return '🚶';
-  //   if (n.includes('睡眠') || n.includes('晚安')) return '🌙';
-  //   if (n.includes('起床') || n.includes('晨')) return '🌅';
-  //   if (n.includes('电影') || n.includes('观影')) return '🎬';
-  //   if (n.includes('阅读') || n.includes('读书')) return '📖';
-  //   if (n.includes('聚会') || n.includes('派对')) return '🎉';
-  //   if (n.includes('会客')) return '🛋';
-  //   if (n.includes('浪漫')) return '💕';
-  //   return '✨';
-  // }
+  /** 根据场景名称返回对应 emoji 图标,仅用于 UI 展示 */
+  private getSceneEmoji(name: string): string {
+    const n = (name || '').toLowerCase();
+    if (n.includes('回家') || n.includes('到家')) return '🏡';
+    if (n.includes('离家') || n.includes('外出') || n.includes('出门')) return '🚶';
+    if (n.includes('睡眠') || n.includes('晚安')) return '🌙';
+    if (n.includes('起床') || n.includes('晨')) return '🌅';
+    if (n.includes('电影') || n.includes('观影')) return '🎬';
+    if (n.includes('阅读') || n.includes('读书')) return '📖';
+    if (n.includes('聚会') || n.includes('派对')) return '🎉';
+    if (n.includes('会客')) return '🛋';
+    if (n.includes('浪漫')) return '💕';
+    return '✨';
+  }
 
   /** 智能场景:已存在则直接执行,否则创建+配置+执行 */
   private async runPreset(preset: SmartScenePreset) {
@@ -195,7 +206,7 @@ export struct ScenePage {
       promptAction.showDialog({
         title: preset.name,
         message: `当前家庭中没有匹配「${preset.description}」的设备,无法生成。\n请先添加对应类型的设备。`,
-        buttons: [{ text: '好的', color: C.wood }]
+        buttons: [{ text: '好的', color: this.t().wood }]
       });
       return;
     }
@@ -232,8 +243,8 @@ export struct ScenePage {
       this.TitleBarBuilder()
       if (this.isLoading) {
         Column() {
-          LoadingProgress().width(40).height(40).color(C.wood)
-          Text('加载场景中…').fontSize(13).fontColor(C.textSec).margin({ top: 12 })
+          LoadingProgress().width(40).height(40).color(this.t().wood)
+          Text('加载场景中…').fontSize(13).fontColor(this.t().textSec).margin({ top: 12 })
         }
         .width('100%').layoutWeight(1)
         .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
@@ -250,55 +261,97 @@ export struct ScenePage {
         }.scrollBar(BarState.Off).edgeEffect(EdgeEffect.Spring)
       }
     }
-    .width('100%').height('100%').backgroundColor(C.bg)
+    .width('100%').height('100%').backgroundColor(this.t().bg)
   }
 
   @Builder
   TitleBarBuilder() {
     Row() {
       Column() {
-        Text('智能场景').fontSize(22).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+        Text('智能场景')
+          .fontSize(22)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.t().textPri)
         Text(this.homeName ? `「${this.homeName}」` : '请先创建家庭')
-          .fontSize(12).fontColor(C.textSec).margin({ top: 2 })
+          .fontSize(12)
+          .fontWeight(FontWeight.Normal)
+          .fontColor(this.t().textTert)
+          .opacity(0.85)
+          .margin({ top: 3 })
       }
-      .alignItems(HorizontalAlign.Start).layoutWeight(1)
-      Row() {
-        Stack({ alignContent: Alignment.Center }) {
-          Circle().width(40).height(40).fill(C.wood)
-          Text('+').fontSize(22).fontColor('#FFFFFF').fontWeight(FontWeight.Medium)
-        }
-        .onClick(() => {
-          // 自建场景入口
-          const p = new CreateSceneNavParams(this.homeId, false, 0);
-          router.pushUrl({
-            url: 'pages/CreateScenePage',
-            params: p
-          });
-        })
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Stack({ alignContent: Alignment.Center }) {
+        Circle().width(42).height(42).fill(this.t().wood)
+        Text('+')
+          .fontSize(24)
+          .fontColor('#FFFFFF')
+          .fontWeight(FontWeight.Medium)
       }
+      .shadow({
+        radius: 10,
+        color: this.t().shadow,
+        offsetX: 0,
+        offsetY: 4
+      })
+      .stateStyles({
+        pressed: pressScale92
+      })
+      .animation({
+        duration: 120,
+        curve: Curve.EaseOut
+      })
+      .onClick(() => {
+        // 自建场景入口
+        const p = new CreateSceneNavParams(this.homeId, false, 0);
+        router.pushUrl({
+          url: 'pages/CreateScenePage',
+          params: p
+        });
+      })
     }
-    .width('100%').padding({ left: 20, right: 20, top: 16, bottom: 12 })
-    .backgroundColor(C.cardWhite)
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 16, bottom: 16 })
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
   SmartSceneSection() {
     Column() {
       Row() {
-        Column().width(16).height(2).backgroundColor(C.gold).borderRadius(1).margin({ right: 8 })
-        Text('智能场景').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+        Column()
+          .width(16)
+          .height(3)
+          .backgroundColor(this.t().gold)
+          .borderRadius(2)
+          .margin({ right: 8 })
+        Text('智能场景')
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.t().textPri)
+          .letterSpacing(0.5)
         Blank()
-        Text('一键生成并执行').fontSize(11).fontColor(C.textTert)
+        Text('一键生成并执行')
+          .fontSize(11)
+          .fontColor(this.t().textTert)
+          .opacity(0.85)
       }
-      .width('100%').padding({ left: 20, right: 20, top: 8, bottom: 12 })
+      .width('100%')
+      .padding({ left: 20, right: 20, top: 8, bottom: 14 })
 
       if (this.allDevices.length === 0) {
         Column() {
-          Text('📱').fontSize(40).opacity(0.5)
-          Text('请先在「设备」中添加设备').fontSize(13).fontColor(C.textSec).margin({ top: 8 })
+          Text('📱').fontSize(40).opacity(0.45)
+          Text('请先在「设备」中添加设备')
+            .fontSize(13)
+            .fontColor(this.t().textSec)
+            .margin({ top: 8 })
         }
-        .width('100%').padding(30)
-        .borderRadius(16).backgroundColor(C.cardWhite)
+        .width('100%')
+        .padding(32)
+        .borderRadius(20)
+        .backgroundColor(this.t().cardWhite)
         .alignItems(HorizontalAlign.Center)
         .margin({ left: 16, right: 16 })
       } else {
@@ -307,17 +360,19 @@ export struct ScenePage {
             this.SmartSceneCard(preset)
           }, (preset: SmartScenePreset) => `sp_${preset.key}`)
         }
-        .width('100%').padding({ left: 16, right: 16 })
+        .width('100%')
+        .padding({ left: 16, right: 16 })
       }
     }
-    .width('100%').margin({ bottom: 16 })
+    .width('100%')
+    .margin({ bottom: 16 })
   }
 
   @Builder
   SmartSceneCard(preset: SmartScenePreset) {
     Column() {
       Row() {
-        Text(preset.emoji).fontSize(26)
+        Text(preset.emoji).fontSize(28)
         Blank()
         if (this.runningPresetKey === preset.key) {
           LoadingProgress().width(18).height(18).color('#FFFFFF')
@@ -325,31 +380,66 @@ export struct ScenePage {
       }
       .width('100%')
 
-      Text(preset.name).fontSize(14).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+      Text(preset.name)
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.t().textPri)
         .margin({ top: 14 })
-      Text(preset.description).fontSize(10).fontColor(C.textSec)
-        .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      Text(preset.description)
+        .fontSize(11)
+        .fontColor(this.t().textSec)
+        .opacity(0.9)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
         .margin({ top: 4 })
 
       Button(this.runningPresetKey === preset.key ? '执行中…' : '▶ 一键执行')
-        .height(28).width('100%')
-        .fontSize(11).fontWeight(FontWeight.Medium)
+        .height(32)
+        .width('100%')
+        .fontSize(12)
+        .fontWeight(FontWeight.Medium)
         .fontColor('#FFFFFF')
-        .backgroundColor(this.runningPresetKey === preset.key ? C.woodSoft : preset.bgDeep)
-        .borderRadius(14)
-        .margin({ top: 12 })
+        .backgroundColor(this.runningPresetKey === preset.key ? this.t().woodSoft : preset.bgDeep)
+        .borderRadius(16)
+        .margin({ top: 14 })
+        .shadow({
+          radius: this.runningPresetKey === preset.key ? 4 : 8,
+          color: this.t().shadow,
+          offsetX: 0,
+          offsetY: this.runningPresetKey === preset.key ? 2 : 3
+        })
         .enabled(this.runningPresetKey === '' && !this.isExecuting)
+        .stateStyles({
+          pressed: pressScale96
+        })
+        .animation({
+          duration: 120,
+          curve: Curve.EaseOut
+        })
         .onClick(() => { this.runPreset(preset); })
     }
     .width('47%')
-    .padding({ left: 14, right: 14, top: 14, bottom: 12 })
-    .borderRadius(16)
+    .padding({ left: 16, right: 16, top: 16, bottom: 14 })
+    .borderRadius(18)
     .linearGradient({
       direction: GradientDirection.Top,
-      colors: [[C.cardWhite, 0.0], [preset.bg, 1.0]]
+      colors: [[this.t().cardWhite, 0.0], [preset.bg, 1.0]]
     })
-    .margin({ right: '6%', bottom: 12 })
-    .shadow({ radius: 12, color: C.shadowLight, offsetX: 0, offsetY: 3 })
+    .margin({ right: '6%', bottom: 14 })
+    .shadow({
+      radius: 18,
+      color: this.t().shadowLight,
+      offsetX: 0,
+      offsetY: 5
+    })
+    .stateStyles({
+      pressed: pressScale97
+    })
+    .animation({
+      duration: 150,
+      curve: Curve.EaseOut
+    })
     .onClick(() => { this.runPreset(preset); })
   }
 
@@ -357,12 +447,25 @@ export struct ScenePage {
   CustomSceneSection() {
     Column() {
       Row() {
-        Column().width(16).height(2).backgroundColor(C.gold).borderRadius(1).margin({ right: 8 })
-        Text('我的场景').fontSize(15).fontWeight(FontWeight.Bold).fontColor(C.textPri).letterSpacing(1)
+        Column()
+          .width(16)
+          .height(3)
+          .backgroundColor(this.t().gold)
+          .borderRadius(2)
+          .margin({ right: 8 })
+        Text('我的场景')
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.t().textPri)
+          .letterSpacing(0.5)
         Blank()
-        Text(`共 ${this.scenes.length} 个`).fontSize(11).fontColor(C.textTert)
+        Text(`共 ${this.scenes.length} 个`)
+          .fontSize(11)
+          .fontColor(this.t().textTert)
+          .opacity(0.85)
       }
-      .width('100%').padding({ left: 20, right: 20, top: 4, bottom: 12 })
+      .width('100%')
+      .padding({ left: 20, right: 20, top: 4, bottom: 14 })
 
       if (this.scenes.length === 0) {
         this.EmptyView()
@@ -380,32 +483,60 @@ export struct ScenePage {
     Column() {
       Row() {
         Stack({ alignContent: Alignment.Center }) {
-          Circle().width(56).height(56).fill(C.woodLight)
-          // Text(this.getSceneEmoji(s.name)).fontSize(28)
+          Circle()
+            .width(58)
+            .height(58)
+            .fill(this.t().woodLight)
+          Text(this.getSceneEmoji(s.name))
+            .fontSize(28)
         }
+
         Column() {
-          Text(s.name).fontSize(17).fontWeight(FontWeight.Bold).fontColor(C.textPri)
+          Text(s.name)
+            .fontSize(17)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.t().textPri)
           if (s.description) {
-            Text(s.description).fontSize(12).fontColor(C.textSec)
-              .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(s.description)
+              .fontSize(13)
+              .fontColor(this.t().textSec)
+              .opacity(0.9)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .margin({ top: 4 })
           }
           if (s.deviceList) {
             Text(`包含 ${s.deviceList.length} 个设备动作`)
-              .fontSize(11).fontColor(C.wood).margin({ top: 6 })
+              .fontSize(11)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.t().textTert)
+              .margin({ top: 6 })
           }
         }
-        .alignItems(HorizontalAlign.Start).margin({ left: 14 }).layoutWeight(1)
-        Text('···').fontSize(20).fontColor(C.textSec)
-          .padding({ left: 8 })
+        .alignItems(HorizontalAlign.Start)
+        .margin({ left: 16 })
+        .layoutWeight(1)
+
+        Text('···')
+          .fontSize(20)
+          .fontColor(this.t().textTert)
+          .opacity(0.9)
+          .padding({ left: 12, right: 4, top: 4, bottom: 4 })
+          .stateStyles({
+            pressed: pressScale90
+          })
+          .animation({
+            duration: 100,
+            curve: Curve.EaseOut
+          })
           .onClick(() => {
             promptAction.showDialog({
               title: s.name,
               message: '场景操作',
               buttons: [
-                { text: '取消', color: C.textSec },
-                { text: '编辑', color: C.wood },
-                { text: '删除', color: C.danger }
+                { text: '取消', color: this.t().textSec },
+                { text: '编辑', color: this.t().wood },
+                { text: '删除', color: this.t().danger }
               ]
             }).then((r) => {
               if (r.index === 1) {
@@ -423,44 +554,109 @@ export struct ScenePage {
       .width('100%')
 
       Row() {
-        Button(this.isExecuting ? '执行中…' : '▶  执行场景')
-          .height(40).layoutWeight(1)
-          .fontSize(14).fontWeight(FontWeight.Medium)
-          .fontColor('#FFFFFF')
-          .backgroundColor(this.isExecuting ? C.woodSoft : C.wood)
-          .borderRadius(20)
-          .enabled(!this.isExecuting)
-          .onClick(() => { this.executeScene(s); })
+        Button() {
+          Row({ space: 6 }) {
+            if (this.isExecuting) {
+              LoadingProgress()
+                .width(16)
+                .height(16)
+                .color('#FFFFFF')
+            }
+            Text(this.isExecuting ? '执行中…' : '▶  执行场景')
+              .fontSize(14)
+              .fontWeight(FontWeight.Medium)
+              .fontColor('#FFFFFF')
+          }
+        }
+        .height(42)
+        .layoutWeight(1)
+        .backgroundColor(this.isExecuting ? this.t().woodSoft : this.t().wood)
+        .borderRadius(21)
+        .shadow({
+          radius: this.isExecuting ? 4 : 10,
+          color: this.t().shadow,
+          offsetX: 0,
+          offsetY: this.isExecuting ? 2 : 4
+        })
+        .enabled(!this.isExecuting)
+        .stateStyles({
+          pressed: pressScale97
+        })
+        .animation({
+          duration: 120,
+          curve: Curve.EaseOut
+        })
+        .onClick(() => { this.executeScene(s); })
       }
-      .width('100%').margin({ top: 14 })
+      .width('100%')
+      .margin({ top: 16 })
 
       Row(){
 
       }
 
     }
-    .width('92%').padding({ left: 18, right: 18, top: 18, bottom: 16 })
-    .borderRadius(20)
+    .width('94%')
+    .padding({ left: 20, right: 20, top: 20, bottom: 18 })
+    .borderRadius(22)
     .linearGradient({
       direction: GradientDirection.Top,
-      colors: [[C.cardWhite, 0.0], [C.cardWhiteWarm, 1.0]]
+      colors: [[this.t().cardWhite, 0.0], [this.t().cardWhiteWarm, 1.0]]
     })
-    .margin({ left: 16, right: 16, bottom: 12 })
-    .shadow({ radius: 16, color: C.shadowLight, offsetX: 0, offsetY: 4 })
+    .margin({ left: 16, right: 16, bottom: 16 })
+    .shadow({
+      radius: 20,
+      color: this.t().shadowLight,
+      offsetX: 0,
+      offsetY: 6
+    })
+    .stateStyles({
+      pressed: pressScale98
+    })
+    .animation({
+      duration: 160,
+      curve: Curve.EaseOut
+    })
   }
 
   @Builder
   EmptyView() {
     Column() {
-      Text('🎬').fontSize(64).opacity(0.5)
-      Text('还没有场景').fontSize(16).fontColor(C.textSec).margin({ top: 16 })
-      Text('点击右上角 + 创建您的第一个场景,或在「智能场景」中一键生成').fontSize(12).fontColor(C.textTert)
-        .margin({ top: 6 }).textAlign(TextAlign.Center)
+      Text('🎬')
+        .fontSize(64)
+        .opacity(0.45)
+      Text('还没有场景')
+        .fontSize(16)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.t().textSec)
+        .margin({ top: 16 })
+      Text('点击右上角 + 创建您的第一个场景,或在「智能场景」中一键生成')
+        .fontSize(12)
+        .fontColor(this.t().textTert)
+        .margin({ top: 6 })
+        .textAlign(TextAlign.Center)
       Button('+ 创建场景')
-        .height(46).fontSize(15).fontWeight(FontWeight.Medium)
-        .fontColor('#FFFFFF').backgroundColor(C.wood)
-        .borderRadius(23).padding({ left: 28, right: 28 })
-        .margin({ top: 20 })
+        .height(46)
+        .fontSize(15)
+        .fontWeight(FontWeight.Medium)
+        .fontColor('#FFFFFF')
+        .backgroundColor(this.t().wood)
+        .borderRadius(23)
+        .padding({ left: 28, right: 28 })
+        .margin({ top: 22 })
+        .shadow({
+          radius: 10,
+          color: this.t().shadow,
+          offsetX: 0,
+          offsetY: 4
+        })
+        .stateStyles({
+          pressed: pressScale96
+        })
+        .animation({
+          duration: 120,
+          curve: Curve.EaseOut
+        })
         .onClick(() => {
           const p = new CreateSceneNavParams(this.homeId, false, 0);
           router.pushUrl({
@@ -469,7 +665,9 @@ export struct ScenePage {
           });
         })
     }
-    .width('100%').padding(30)
-    .justifyContent(FlexAlign.Center).alignItems(HorizontalAlign.Center)
+    .width('100%')
+    .padding(30)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
   }
 }

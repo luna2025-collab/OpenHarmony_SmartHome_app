@@ -1,10 +1,13 @@
 // ThemePushPage - 主题与推送
 import { router, promptAction } from '@kit.ArkUI';
-import { C } from '../../common/DesignTokens';
+import { getThemeTokens, ThemeTokens } from '../../common/DesignTokens';
 
 @Entry
 @Component
 struct ThemePushPage {
+  @StorageLink('app_theme') themeKey: string = 'warmWood';
+  private t(): ThemeTokens { return getThemeTokens(this.themeKey); }
+
   @State isDarkMode: boolean = false
   @State pushEnabled: boolean = true
   @State deviceAlertEnabled: boolean = true
@@ -96,12 +99,12 @@ struct ThemePushPage {
       Text('主题与推送')
         .fontSize(18)
         .fontWeight(FontWeight.Medium)
-        .fontColor(C.textPri)
+        .fontColor(this.t().textPri)
       Blank()
     }
     .width('100%')
     .padding({ left: 18, right: 16, top: 14, bottom: 14 })
-    .backgroundColor(C.cardWhite)
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder
