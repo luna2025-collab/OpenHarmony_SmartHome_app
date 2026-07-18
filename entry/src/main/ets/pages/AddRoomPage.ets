@@ -8,7 +8,7 @@ import { getThemeTokens, ThemeTokens } from '../common/DesignTokens';
 interface RoomTypeOption {
   key: string;
   label: string;
-  emoji: string;
+  iconRes: Resource;  // 2026-07-18: 由 emoji 改为 SVG 资源,与 RoomManagePage/HomePage 同步
 }
 
 @Entry
@@ -26,15 +26,18 @@ struct AddRoomPage {
   private roomApi: RoomApi = new RoomApi();
   private userApi: UserApi = new UserApi();
 
+  // 2026-07-18: iconRes 与 RoomManagePage.roomTypes 完全同步(共用同一份 SVG),
+  //   加 'custom' 类型与 RoomManagePage 对齐
   private roomTypes: RoomTypeOption[] = [
-    { key: 'living_room', label: '客厅', emoji: '🛋' },
-    { key: 'bedroom', label: '卧室', emoji: '🛏' },
-    { key: 'kitchen', label: '厨房', emoji: '🍳' },
-    { key: 'bathroom', label: '浴室', emoji: '🚿' },
-    { key: 'study', label: '书房', emoji: '📚' },
-    { key: 'balcony', label: '阳台', emoji: '🌿' },
-    { key: 'dining_room', label: '餐厅', emoji: '🍽' },
-    { key: 'corridor', label: '走廊', emoji: '🚪' }
+    { key: 'living_room', label: '客厅',   iconRes: $r('app.media.icon_livingroom') },
+    { key: 'dining_room', label: '餐厅',   iconRes: $r('app.media.icon_Restaurant') },
+    { key: 'study',       label: '书房',   iconRes: $r('app.media.icon_study') },
+    { key: 'bedroom',     label: '卧室',   iconRes: $r('app.media.icon_bedroom') },
+    { key: 'bathroom',    label: '浴室',   iconRes: $r('app.media.icon_bathroom') },
+    { key: 'kitchen',     label: '厨房',   iconRes: $r('app.media.icon_Kitchen') },
+    { key: 'balcony',     label: '阳台',   iconRes: $r('app.media.icon_balcony') },
+    { key: 'corridor',    label: '走廊',   iconRes: $r('app.media.icon_corridor') },
+    { key: 'custom',      label: '自定义', iconRes: $r('app.media.icon_Customize') }
   ];
 
   aboutToAppear() {
@@ -156,14 +159,18 @@ struct AddRoomPage {
         ForEach(this.roomTypes, (t: RoomTypeOption) => {
           GridItem() {
             Column() {
-              Text(t.emoji).fontSize(28)
+              // 2026-07-18: emoji → SVG,与 RoomManagePage/HomePage 同步
+              Image(t.iconRes)
+                .width(30).height(30)
+                .fillColor(this.selectedType === t.key ? '#a67c52' : '#8c7f70')
+                .objectFit(ImageFit.Contain)
               Text(t.label).fontSize(12)
                 .fontColor(this.selectedType === t.key ? this.t().wood : this.t().textSec)
                 .margin({ top: 4 })
             }
             .width('100%').height(78)
             .borderRadius(14)
-            .backgroundColor(this.selectedType === t.key ? this.t().woodLight : this.t().cardWhite)
+            .backgroundColor(this.selectedType === t.key ? this.t().cardWhite : this.t().cardWhite)
             .border({
               width: this.selectedType === t.key ? 1.5 : 0,
               color: this.t().gold

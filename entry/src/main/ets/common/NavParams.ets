@@ -2,15 +2,44 @@
 // 跨页面路由参数(避免 ArkTS 内联对象字面量限制)
 
 // 2026-07-04: 后端将 SceneDTO 的 roomId 改为 homeId,这里同步去掉 roomId 参数
+// 2026-07-17: 新增 source 字段,区分「我的场景/定时场景/模板配置」来源
+export type SceneCreateSource = 'scene' | 'schedule' | 'template';
+
 export class CreateSceneNavParams {
   homeId: number;
   editMode: boolean;
   sceneId: number;
+  source: SceneCreateSource;
 
-  constructor(homeId: number, editMode: boolean, sceneId: number) {
+  constructor(homeId: number, editMode: boolean, sceneId: number, source: SceneCreateSource = 'scene') {
     this.homeId = homeId;
     this.editMode = editMode;
     this.sceneId = sceneId;
+    this.source = source;
+  }
+}
+
+// 2026-07-17: 新增定时场景新建/编辑页路由参数
+export class CreateScheduleSceneNavParams {
+  homeId: number;
+  editMode: boolean;
+  scheduleId: number;
+
+  constructor(homeId: number, editMode: boolean, scheduleId: number) {
+    this.homeId = homeId;
+    this.editMode = editMode;
+    this.scheduleId = scheduleId;
+  }
+}
+
+// 2026-07-17: 新增场景模板配置页路由参数
+export class TemplateConfigNavParams {
+  homeId: number;
+  presetKey: string;
+
+  constructor(homeId: number, presetKey: string) {
+    this.homeId = homeId;
+    this.presetKey = presetKey;
   }
 }
 

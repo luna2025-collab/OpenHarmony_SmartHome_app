@@ -13,7 +13,7 @@ import { emitRoomChanged } from '../common/RoomEvents';
 interface RoomTypeOption {
   key: string;
   label: string;
-  emoji: string;
+  iconRes: Resource;     // 2026-07-18: 由 emoji 改为 SVG 资源,与 HomePage 主页房间卡片保持一致
   group: string; // 分类:用于分组显示
 }
 
@@ -55,17 +55,20 @@ export struct RoomManagePage {
   private userApi: UserApi = new UserApi();
   private deviceApi: DeviceApi = new DeviceApi();
 
-  // 房间类型选项(预置 + 自定义)
+  // 房间类型选项(预置 + 自自定义)
+  // 2026-07-18: emoji 字段 → iconRes 字段,使用 SVG 资源
+  //   资源 ID 与 HomePage 主页房间卡片共用同一映射 —— 用户在创建/编辑时选的图标
+  //   会直接同步到主页房间卡片(包括 RoomCardBuilder / HomeRoomItem)
   private roomTypes: RoomTypeOption[] = [
-    { key: 'living_room', label: '客厅', emoji: '🛋', group: '起居' },
-    { key: 'dining_room', label: '餐厅', emoji: '🍽', group: '起居' },
-    { key: 'study', label: '书房', emoji: '📚', group: '起居' },
-    { key: 'bedroom', label: '卧室', emoji: '🛏', group: '私域' },
-    { key: 'bathroom', label: '浴室', emoji: '🚿', group: '私域' },
-    { key: 'kitchen', label: '厨房', emoji: '🍳', group: '功能' },
-    { key: 'balcony', label: '阳台', emoji: '🌿', group: '功能' },
-    { key: 'corridor', label: '走廊', emoji: '🚪', group: '功能' },
-    { key: 'custom', label: '自定义', emoji: '🏠', group: '其他' }
+    { key: 'living_room', label: '客厅',   iconRes: $r('app.media.icon_livingroom'), group: '起居' },
+    { key: 'dining_room', label: '餐厅',   iconRes: $r('app.media.icon_Restaurant'), group: '起居' },
+    { key: 'study',       label: '书房',   iconRes: $r('app.media.icon_study'),       group: '起居' },
+    { key: 'bedroom',     label: '卧室',   iconRes: $r('app.media.icon_bedroom'),     group: '私域' },
+    { key: 'bathroom',    label: '浴室',   iconRes: $r('app.media.icon_bathroom'),    group: '私域' },
+    { key: 'kitchen',     label: '厨房',   iconRes: $r('app.media.icon_Kitchen'),     group: '功能' },
+    { key: 'balcony',     label: '阳台',   iconRes: $r('app.media.icon_balcony'),     group: '功能' },
+    { key: 'corridor',    label: '走廊',   iconRes: $r('app.media.icon_corridor'),    group: '功能' },
+    { key: 'custom',      label: '自定义', iconRes: $r('app.media.icon_Customize'),   group: '其他' }
   ];
 
   // 类型分组(用于分组渲染)
@@ -331,17 +334,21 @@ export struct RoomManagePage {
   }
 
   private goToRoom(r: RoomVO) {
-    const p = new RoomNavParams(r.id, r.name);
+    // 2026-07-18: 携带 room.type,详情页编辑对话框可预填当前类型
+    const p = new RoomNavParams(r.id, r.name, r.type || '');
     router.pushUrl({ url: 'pages/RoomDetailPage', params: p });
   }
 
-  private getRoomEmoji(type: string): string {
+  // 2026-07-18: emoji → SVG 资源
+  //   同一函数既给 RoomManagePage 的预览/列表用,又给 HomePage 主页房间卡片用
+  //   容错:未识别的 type(老数据 / 后端脏数据)走 icon_Customize
+  private getRoomIconRes(type: string): Resource {
     const t = this.roomTypes.find(x => x.key === type);
-    return t ? t.emoji : '🏠';
+    return t ? t.iconRes : $r('app.media.icon_Customize');
   }
 
-  private getCurrentEmoji(): string {
-    return this.getRoomEmoji(this.formType);
+  private getCurrentIconRes(): Resource {
+    return this.getRoomIconRes(this.formType);
   }
 
   /** 类型选择后,若名称为空,自动填入类型默认名称 */
@@ -494,7 +501,11 @@ export struct RoomManagePage {
     Row() {
       Stack({ alignContent: Alignment.Center }) {
         Circle().width(50).height(50).fill(this.t().woodLight)
-        Text(this.getRoomEmoji(r.type)).fontSize(26)
+        // 2026-07-18: emoji → SVG 图标,与用户创建时选择保持一致
+        Image(this.getRoomIconRes(r.type))
+          .width(30).height(30)
+          .fillColor('#A65C2C')
+          .objectFit(ImageFit.Contain)
       }
       Column() {
         Text(r.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
@@ -556,11 +567,14 @@ export struct RoomManagePage {
         }
         .width('100%').padding({ left: 20, right: 16, top: 18, bottom: 8 })
 
-        // 房间预览卡片(显示当前选中的 emoji)
+        // 房间预览卡片(2026-07-18: emoji → SVG,与选中类型保持一致)
         Row() {
           Stack({ alignContent: Alignment.Center }) {
             Circle().width(56).height(56).fill(this.t().woodLight)
-            Text(this.getCurrentEmoji()).fontSize(30)
+            Image(this.getCurrentIconRes())
+              .width(34).height(34)
+              .fillColor('#A65C2C')
+              .objectFit(ImageFit.Contain)
           }
           Column() {
             Text(this.formName.trim() || '未命名房间')
@@ -697,19 +711,22 @@ export struct RoomManagePage {
               }
               .width('100%').padding({ top: 4, bottom: 8 })
 
-              // 类型网格
+              // 类型网格(2026-07-18: emoji → SVG)
               Grid() {
                 ForEach(g.types, (t: RoomTypeOption) => {
                   GridItem() {
                     Column() {
-                      Text(t.emoji).fontSize(22)
+                      Image(t.iconRes)
+                        .width(26).height(26)
+                        .fillColor(this.formType === t.key ? '#a67c52' : '#8c7f70')
+                        .objectFit(ImageFit.Contain)
                       Text(t.label).fontSize(11)
                         .fontColor(this.formType === t.key ? this.t().wood : this.t().textSec)
-                        .margin({ top: 2 })
+                        .margin({ top: 4 })
                     }
-                    .width('100%').height(60)
+                    .width('100%').height(64)
                     .borderRadius(12)
-                    .backgroundColor(this.formType === t.key ? this.t().woodLight : this.t().inputBg)
+                    .backgroundColor(this.formType === t.key ? this.t().cardWhite : this.t().inputBg)
                     .border({
                       width: this.formType === t.key ? 1.5 : 0,
                       color: this.t().gold
@@ -740,8 +757,10 @@ export struct RoomManagePage {
 class RoomNavParams {
   roomId: number;
   roomName: string;
-  constructor(roomId: number, roomName: string) {
+  type: string;        // 2026-07-18: 携带 room.type,详情页编辑对话框可预填当前类型
+  constructor(roomId: number, roomName: string, type: string) {
     this.roomId = roomId;
     this.roomName = roomName;
+    this.type = type;
   }
 }

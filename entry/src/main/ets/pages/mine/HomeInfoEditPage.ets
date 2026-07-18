@@ -26,8 +26,34 @@ struct HomeInfoEditPage {
   @State isLoading: boolean = true;
   @State isSaving: boolean = false;
   @State nameFocus: boolean = false;
-  @State addrFocus: boolean = false;
+  // 2026-07-18: 城市弹窗(bindSheet 抽屉)显示状态
+  @State showAddressSheet: boolean = false;
+  // 2026-07-18: 当前选中的城市在 cityOptions 里的索引(-1 表示地址不在列表)
+  @State cityIndex: number = -1;
   private userApi: UserApi = new UserApi();
+
+  // 2026-07-18: 中国主要城市下拉列表(下拉选择家庭地址用)
+  //   涵盖直辖市 + 主要省会 + 计划单列市 + 热门二线,共 ~35 个
+  private cityOptions: SelectOption[] = [
+    // 直辖市
+    { value: '北京' }, { value: '上海' }, { value: '天津' }, { value: '重庆' },
+    // 广东
+    { value: '广州' }, { value: '深圳' }, { value: '佛山' }, { value: '东莞' },
+    // 江浙沪
+    { value: '杭州' }, { value: '南京' }, { value: '苏州' }, { value: '宁波' }, { value: '无锡' },
+    // 沿海/计划单列
+    { value: '厦门' }, { value: '青岛' }, { value: '大连' },
+    // 中部
+    { value: '武汉' }, { value: '长沙' }, { value: '郑州' }, { value: '合肥' }, { value: '南昌' },
+    // 西部
+    { value: '成都' }, { value: '西安' }, { value: '昆明' }, { value: '贵阳' },
+    { value: '南宁' }, { value: '兰州' }, { value: '西宁' }, { value: '银川' },
+    { value: '乌鲁木齐' }, { value: '呼和浩特' },
+    // 北方
+    { value: '济南' }, { value: '石家庄' }, { value: '沈阳' }, { value: '长春' }, { value: '哈尔滨' }, { value: '太原' },
+    // 其它
+    { value: '海口' }, { value: '三亚' }
+  ];
 
   async aboutToAppear(): Promise<void> {
     const params = router.getParams() as HomeInfoEditParams | undefined;
@@ -61,6 +87,19 @@ struct HomeInfoEditPage {
         }
       } catch (e) { /* ignore */ }
     }
+    // 2026-07-18: 把 homeAddress 同步到下拉选择器的 selected 索引
+    //   找不到就保持 -1(value 显示原始地址,但下拉高亮 +1 / 不选中)
+    //   SelectOption.value 是 ResourceStr(string|Resource),用 typeof 收窄成 string 才能
+    //   与 string 类型的 homeAddress 安全比较/赋值
+    let found: number = -1;
+    for (let i = 0; i < this.cityOptions.length; i++) {
+      const cv: ResourceStr = this.cityOptions[i].value;
+      if (typeof cv === 'string' && cv === this.homeAddress) {
+        found = i;
+        break;
+      }
+    }
+    this.cityIndex = found;
     this.isLoading = false;
   }
 
@@ -124,11 +163,10 @@ struct HomeInfoEditPage {
           Column() {
             this.HeaderCardBuilder()
             this.EditableFieldBuilder('家庭名称', this.homeName, (v: string) => { this.homeName = v; },
-              this.nameFocus, () => { this.nameFocus = true; this.addrFocus = false; },
+              this.nameFocus, () => { this.nameFocus = true; },
               () => { this.nameFocus = false; })
-            this.EditableFieldBuilder('家庭地址(可选)', this.homeAddress, (v: string) => { this.homeAddress = v; },
-              this.addrFocus, () => { this.addrFocus = true; this.nameFocus = false; },
-              () => { this.addrFocus = false; })
+            // 2026-07-18: 家庭地址改为下拉选择(中国主要城市),不再手动填写
+            this.AddressPickerBuilder()
             this.InfoRowBuilder('我的角色', roleLabel(this.homeRole))
             this.InfoRowBuilder('创建时间', formatDate(this.homeCreateTime))
             this.InfoRowBuilder('家庭 ID', this.homeId > 0 ? this.homeId.toString() : '--')
@@ -221,6 +259,114 @@ struct HomeInfoEditPage {
     .backgroundColor(this.t().cardWhite)
     .padding({ left: 16, right: 12 })
     .margin({ left: 16, right: 16, top: 10 })
+  }
+
+  // 2026-07-18: 家庭地址下拉选择(改为点击字段触发 bindSheet 半屏抽屉)
+  //   Select 组件弹层在窄屏挤压难看,改用自绘半屏卡片,选项行 56 高(原 44),
+  //   字 16(原 15)更清晰
+  @Builder
+  AddressPickerBuilder() {
+    Row() {
+      Text('家庭地址(可选)').fontSize(14).fontColor(this.t().textSec).width(110)
+      Row() {
+        Text(this.homeAddress || '请选择城市')
+          .fontSize(15)
+          .fontColor(this.homeAddress ? this.t().textPri : this.t().textTert)
+          .layoutWeight(1)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Image($r('sys.media.ohos_ic_public_arrow_down'))
+          .width(14).height(14)
+          .fillColor(this.t().textSec)
+          .margin({ left: 6 })
+      }
+      .layoutWeight(1)
+      .height('100%')
+      .alignItems(VerticalAlign.Center)
+      .onClick(() => { this.showAddressSheet = true; })
+    }
+    .width('92%').height(54).borderRadius(14)
+    .backgroundColor(this.t().cardWhite)
+    .padding({ left: 16, right: 12 })
+    .margin({ left: 16, right: 16, top: 10 })
+    // bindSheet 半屏抽屉,显示 AddressSheetBuilder
+    //   显式用像素高度 560 (SheetSize enum 不同 API 版本不一,数字最稳)
+    .bindSheet($$this.showAddressSheet, this.AddressSheetBuilder(), {
+      height: 560,
+      backgroundColor: this.t().cardWhite,
+      dragBar: true,
+      showClose: true,
+      enableOutsideInteractive: true,
+      onDisappear: () => { this.showAddressSheet = false; }
+    })
+  }
+
+  // 2026-07-18: 城市选择半屏弹窗内容
+  //   - 顶部标题 + 当前选中状态
+  //   - 中间滚动列表,每个城市 56 高,选中态右侧 ✓
+  //   - 底部"取消"按钮
+  @Builder
+  AddressSheetBuilder() {
+    Column() {
+      // ===== 标题 =====
+      Row() {
+        Text('选择城市').fontSize(18).fontWeight(FontWeight.Bold)
+          .fontColor(this.t().textPri).layoutWeight(1)
+        Text(this.homeAddress ? `当前: ${this.homeAddress}` : '未选择')
+          .fontSize(12).fontColor(this.t().textTert)
+      }
+      .width('100%').padding({ left: 20, right: 20, top: 16, bottom: 12 })
+
+      // ===== 滚动列表 =====
+      Scroll() {
+        Column() {
+          ForEach(this.cityOptions, (city: SelectOption, index: number) => {
+            Row() {
+              // 2026-07-18: Text 接受 ResourceStr,这里 city.value 直接传入 OK
+              Text(city.value).fontSize(16)
+                .fontColor(this.cityIndex === index ? this.t().wood : this.t().textPri)
+                .fontWeight(this.cityIndex === index ? FontWeight.Medium : FontWeight.Normal)
+                .layoutWeight(1)
+              if (this.cityIndex === index) {
+                Text('✓').fontSize(18).fontColor(this.t().wood)
+              }
+            }
+            .width('100%').height(56)
+            .padding({ left: 20, right: 20 })
+            .backgroundColor(this.cityIndex === index ? this.t().woodLight : Color.Transparent)
+            .onClick(() => {
+              this.cityIndex = index;
+              // 2026-07-18: SelectOption.value 类型是 ResourceStr (string | Resource),
+              //   城市下拉只用字符串字面量,但 ArkTS 严格模式不允许 Resource → string 直接 cast
+              //   用 typeof 类型守卫做安全 narrowing
+              if (typeof city.value === 'string') {
+                this.homeAddress = city.value;
+              }
+              this.showAddressSheet = false;
+            })
+
+            if (index < this.cityOptions.length - 1) {
+              Row().width('100%').height(0.5)
+                .backgroundColor(this.t().border)
+                .margin({ left: 20, right: 20 })
+            }
+          }, (city: SelectOption) => {
+            // 2026-07-18: ForEach 的 keyGenerator 签名是 (item: T) => string,没有 index 参数
+            //   这里走 typeof narrowing 把 city.value 收成 string 直接返回
+            //   城市名唯一,不会重复 key
+            const v: ResourceStr = city.value;
+            return typeof v === 'string' ? v : 'opt';
+          })
+        }
+        .width('100%')
+      }
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(this.t().cardWhite)
   }
 
   @Builder

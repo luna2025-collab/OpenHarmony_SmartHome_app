@@ -7,9 +7,9 @@
  */
 export class HttpConfig {
   // 1. 基础 URL(文档中给定的后端服务地址,2026-07-05 接口文档更新)
-  static readonly BASE_URL: string = 'http://192.168.2.244:8081'
+  // static readonly BASE_URL: string = 'http://192.168.2.244:8081'
   // static readonly BASE_URL: string = 'http://10.90.48.179:8081'
-  // static readonly BASE_URL: string = 'https://kaoyu.top:8081'
+  static readonly BASE_URL: string = 'https://kaoyu.top:8081'
 
   // 2. 超时时间(单位:毫秒)
   static readonly CONNECT_TIMEOUT: number = 10000

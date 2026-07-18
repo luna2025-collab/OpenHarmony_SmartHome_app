@@ -7,6 +7,7 @@
 //             devices:[] 表示清空设备;不传 devices 则保持后端设备配置不变
 import { router, promptAction } from '@kit.ArkUI';
 import { SceneApi } from '../api/SceneApi';
+import { SceneTypeApi } from '../api/SceneTypeApi';
 import { UserApi } from '../api/UserApi';
 import { DeviceApi } from '../api/DeviceApi';
 import { deviceTypeVisual, getThemeTokens, ThemeTokens } from '../common/DesignTokens';
@@ -15,7 +16,8 @@ import {
   SceneConfigureDTO,
   SceneDeviceConfigItem,
   SceneDTO,
-  SceneUpdateDTO
+  SceneUpdateDTO,
+  SceneTypeVO
 } from '../api/ApiTypes';
 import { emitSceneChanged } from '../common/SceneEvents';
 
@@ -43,6 +45,9 @@ struct CreateScenePage {
   @State description: string = '';
   @State nameFocus: boolean = false;
   @State descFocus: boolean = false;
+  // 2026-07-18: 场景类型
+  @State sceneTypes: SceneTypeVO[] = [];
+  @State sceneTypeId: number = 0; // 0 表示未选(后端视为未分类)
   // 设备
   @State allDevices: DeviceVO[] = [];
   @State selected: Map<number, DeviceSelection> = new Map();
@@ -54,8 +59,10 @@ struct CreateScenePage {
   @State originalName: string = '';
   @State originalDescription: string = '';
   @State originalDevices: SceneDeviceConfigItem[] = [];
+  @State originalSceneTypeId: number = 0;
 
   private sceneApi = new SceneApi();
+  private sceneTypeApi = new SceneTypeApi();
   private deviceApi = new DeviceApi();
   private userApi = new UserApi();
 
@@ -83,17 +90,21 @@ struct CreateScenePage {
         return;
       }
 
-      // 2. 加载家庭设备
+      // 2. 加载家庭设备 + 场景类型(2026-07-18 新增类型)
       this.allDevices = await this.deviceApi.listByHome(this.homeId).catch(() => [] as DeviceVO[]);
+      this.sceneTypes = await this.sceneTypeApi.list().catch(() => [] as SceneTypeVO[]);
 
       // 3. 如果是编辑模式,加载场景详情并填充表单 + 记录原始值
       if (this.isEdit && this.sceneId > 0) {
         const scene = await this.sceneApi.getDetail(this.sceneId);
         this.name = scene.name || '';
         this.description = scene.description || '';
+        // 2026-07-18: 场景类型回显
+        this.sceneTypeId = scene.sceneTypeId ?? 0;
         // 记录原始值,用于构造 diff
         this.originalName = scene.name || '';
         this.originalDescription = scene.description || '';
+        this.originalSceneTypeId = scene.sceneTypeId ?? 0;
         this.originalDevices = [];
         this.selected = new Map();
         if (scene.deviceList) {
@@ -192,12 +203,17 @@ struct CreateScenePage {
       // 空数组也会被传过去,表示清空所有设备(按后端约定)
       dto.devices = current;
     }
+    // 2026-07-18: 场景类型变化检测
+    if (this.sceneTypeId !== this.originalSceneTypeId) {
+      dto.sceneTypeId = this.sceneTypeId > 0 ? this.sceneTypeId : 0;
+    }
     return dto;
   }
 
   /** 检测 update dto 是否完全为空(无任何字段需要更新) */
   private isEmptyUpdateDTO(dto: SceneUpdateDTO): boolean {
-    return dto.name === undefined && dto.description === undefined && dto.devices === undefined;
+    return dto.name === undefined && dto.description === undefined &&
+      dto.devices === undefined && dto.sceneTypeId === undefined;
   }
 
   private async handleSave() {
@@ -229,7 +245,8 @@ struct CreateScenePage {
         const sceneDto: SceneDTO = {
           homeId: this.homeId,
           name: nameTrim,
-          description: this.description.trim() || '无'
+          description: this.description.trim() || '无',
+          sceneTypeId: this.sceneTypeId > 0 ? this.sceneTypeId : undefined
         };
         const newSceneId = await this.sceneApi.create(sceneDto, this.homeId);
         if (this.selected.size > 0) {
@@ -264,6 +281,7 @@ struct CreateScenePage {
         Scroll() {
           Column() {
             this.NameInputBuilder()
+            this.SceneTypePickerBuilder()
             this.DeviceListBuilder()
             if (this.errorMsg) {
               Row() {
@@ -308,7 +326,11 @@ struct CreateScenePage {
       Text('场景名称').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         .width('100%').padding({ left: 4, top: 4, bottom: 10 })
       Row() {
-        Text('✨').fontSize(18).margin({ right: 10 })
+        // 2026-07-18: emoji 前缀改为 SVG,与全页零 emoji 一致
+        Image($r('app.media.icon_light2'))
+          .width(18).height(18)
+          .margin({ right: 10 })
+          .colorBlend(this.t().gold)
         TextInput({ placeholder: '例如:回家模式', text: this.name })
           .placeholderColor(this.t().woodSoft)
           .fontSize(15).fontColor(this.t().textPri)
@@ -344,6 +366,90 @@ struct CreateScenePage {
     .width('100%').padding({ left: 28, right: 28 })
   }
 
+  // 2026-07-18: 新增场景类型选择器,纯 UI,业务逻辑放在 handleSave/buildUpdateDTO
+  // 2026-07-18 二次改造:
+  //   1) Row 换成 Flex({ wrap: FlexWrap.Wrap }),chip 超出自动换行
+  //   2) Text(st.icon)(后端 emoji 字符)换成 Image(SVG) + colorBlend,完全本地化
+  @Builder
+  SceneTypePickerBuilder() {
+    Column() {
+      Text('场景类型').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
+        .width('100%').padding({ left: 4, top: 16, bottom: 10 })
+      if (this.sceneTypes.length === 0) {
+        Text('暂无可用类型,保持未分类').fontSize(12).fontColor(this.t().textTert).opacity(0.85)
+      } else {
+        Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
+          ForEach(this.sceneTypes, (st: SceneTypeVO) => {
+            this.SceneTypeChip(st)
+          }, (st: SceneTypeVO) => `st_${st.id}`)
+        }
+        .width('100%')
+      }
+    }.width('100%').padding({ left: 28, right: 28 })
+  }
+
+  /** 2026-07-18: 由 code 查 SVG 资源;未知 code 兜底 icon_Customize */
+  private getSceneTypeIconRes(code: string | null | undefined): Resource {
+    switch (code) {
+      case 'GO_HOME': return $r('app.media.icon_gohome');
+      case 'LEAVE_HOME': return $r('app.media.icon_leavehome');
+      case 'SLEEP': return $r('app.media.icon_sleep');
+      case 'WAKE_UP': return $r('app.media.icon_getup');
+      case 'MOVIE': return $r('app.media.icon_movie');
+      case 'READING': return $r('app.media.icon_Reading');
+      case 'PARTY': return $r('app.media.icon_party');
+      case 'MEETING': return $r('app.media.icon_receiveguests');
+      case 'ROMANTIC': return $r('app.media.icon_romance');
+      case 'CUSTOM': return $r('app.media.icon_Customize');
+      default: return $r('app.media.icon_Customize');
+    }
+  }
+
+  @Builder
+  SceneTypeChip(st: SceneTypeVO) {
+    // 2026-07-18 第七次修正:UI 与设备详细页(AddDevicePage)的设备类型卡片保持完全一致
+    //
+    // 改造内容:
+    //   1) 横向 chip(图标在左) → 卡片样式(图标在上、文字在下)
+    //      与 AddDevicePage 的 4-Grid 卡片视觉语义统一(同色系 / 同描边 / 同圆角)
+    //   2) colorBlend → fillColor (colorBlend 在 SVG 上渲染不可靠,见 AddDevicePage 修复说明)
+    //   3) 未选态底色由 cardWhite 保持,选中态也统一 cardWhite —— 仅靠 1.5px wood 描边区分
+    //   4) chip 宽度按内容自适应,高度固定 76,FlexWrap.Wrap 自动换行
+    //      (与 AddDevicePage 的 4列 Grid 不同,是因为场景类型可能超过 8 个,Grid 太挤)
+    //
+    // 视觉一致性:
+    //   - 图标色:选中 #a67c52 / 未选 #8c7f70 (与设备类型同)
+    //   - 文字色:选中 #a67c52 / 未选 #8c7f70 (与设备类型同)
+    //   - 卡片底色:统一 cardWhite #FFFFFF
+    //   - 描边:  选中 1.5px wood / 未选 无 (与设备类型同)
+    //   - 圆角:  14
+    //   - 高度:  76 (略低于设备类型 78,空隙感一致)
+    Column() {
+      Image(this.getSceneTypeIconRes(st.code))
+        .width(28).height(28)
+        .fillColor(this.sceneTypeId === st.id ? '#a67c52' : '#8c7f70')
+        .objectFit(ImageFit.Contain)
+      Text(st.name)
+        .fontSize(12)
+        .fontColor(this.sceneTypeId === st.id ? '#a67c52' : '#8c7f70')
+        .margin({ top: 6 })
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .height(76)
+    .padding({ left: 14, right: 14 })
+    .borderRadius(14)
+    .backgroundColor(this.t().cardWhite)
+    .border({
+      width: this.sceneTypeId === st.id ? 1.5 : 0,
+      color: this.t().wood
+    })
+    .margin({ right: 8, bottom: 8 })
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .onClick(() => { this.sceneTypeId = st.id; })
+  }
+
   @Builder
   DeviceListBuilder() {
     Column() {
@@ -357,7 +463,11 @@ struct CreateScenePage {
 
       if (this.allDevices.length === 0) {
         Column() {
-          Text('📱').fontSize(40).opacity(0.5)
+          // 2026-07-18: 空态占位改为 SVG,与零 emoji 保持一致
+          Image($r('app.media.icon_all1'))
+            .width(40).height(40)
+            .opacity(0.5)
+            .colorBlend(this.t().textSec)
           Text('暂无可控设备').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
           Text('请先在「设备」中添加设备').fontSize(12).fontColor(this.t().textTert).margin({ top: 4 })
         }

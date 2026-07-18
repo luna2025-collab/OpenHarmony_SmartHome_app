@@ -7,6 +7,7 @@ import { WeatherService, WeatherResult } from '../services/WeatherService';
 import { geoLocationManager } from '@kit.LocationKit';
 import { abilityAccessCtrl, common, Permissions } from '@kit.AbilityKit';
 import { UserApi, HomeItem } from '../api/UserApi';
+import { UserVO } from '../api/ApiTypes';
 import { RoomApi } from '../api/RoomApi';
 import { DeviceApi } from '../api/DeviceApi';
 import { HomeMemberApi } from '../api/HomeMemberApi';
@@ -68,9 +69,11 @@ class HomeEditNavParams {
 class RoomNavParams {
   roomId: number;
   roomName: string;
-  constructor(roomId: number, roomName: string) {
+  type: string;        // 2026-07-18: 房间类型,RoomDetailPage 编辑对话框预填
+  constructor(roomId: number, roomName: string, type: string) {
     this.roomId = roomId;
     this.roomName = roomName;
+    this.type = type;
   }
 }
 
@@ -87,6 +90,8 @@ export struct HomePage {
   @State showFamilyDropdown: boolean = false;
   @State families: HomeItem[] = [];
   @State familiesLoading: boolean = false;
+  // 2026-07-18: 当前登录用户的昵称,用于顶部标题「${nickname}的家」
+  @State myNickname: string = '';
   // ---- 房间 ----
   @State rooms: Room[] = [];
   @State roomsLoading: boolean = false;
@@ -212,6 +217,14 @@ export struct HomePage {
   private async loadFamilies() {
     this.familiesLoading = true;
     try {
+      // 2026-07-18: 并行获取当前用户信息,顶部标题「${nickname}的家」需要 nickname
+      //   容错:获取失败时静默,后续 TopBar 显示会 fallback 到 home.name
+      this.userApi.getMyProfile()
+        .then((me: UserVO) => {
+          if (me && me.nickname) this.myNickname = me.nickname;
+        })
+        .catch(() => { /* ignore */ });
+
       const myRes = await this.userApi.getMyHomes();
       const joinedRes = await this.userApi.getJoinedHomes();
       const existIds: number[] = [];
@@ -417,13 +430,10 @@ export struct HomePage {
     return '🌤️';
   }
 
-  getEnvEmoji(temp: number): string {
-    if (temp >= 30) return '🔥';
-    if (temp >= 25) return '🌡️';
-    if (temp >= 18) return '🌤️';
-    if (temp >= 10) return '🌥️';
-    return '❄️';
-  }
+  // 2026-07-18: getEnvEmoji 已废弃 — 温湿度/光照图标统一替换为 SVG icon_temperature/humidity/environment
+  //   原 getEnvEmoji(temp) 按温度分级返回 emoji(🔥/🌡️/🌤️/🌥️/❄️)
+  //   现在三个 EnvTag 都用同一个 icon_temperature,不再需要分级
+  //   保留空函数避免 ArkTS 调用方残留报 undefined,可直接删除本函数
 
   get totalDevices(): number { return this.devices.length; }
   get onlineDevices(): number {
@@ -484,7 +494,8 @@ export struct HomePage {
   }
 
   openRoomDetail(room: Room) {
-    const params = new RoomNavParams(room.id, room.name);
+    // 2026-07-18: 携带 room.type,详情页编辑对话框可预填当前类型
+    const params = new RoomNavParams(room.id, room.name, room.type || '');
     router.pushUrl({
       url: 'pages/RoomDetailPage',
       params: params
@@ -529,15 +540,32 @@ export struct HomePage {
   }
 
 
+  // 2026-07-18: 顶部标题「xxx 的家」显示规则
+  //   优先用用户表的 nickname(如 zhangsan);fallback 到 home.name(如 zhangsan 的家)
+  //   即:登录后「xxx 的家」始终与当前用户昵称绑定,home 改名不影响这段
+  private getFamilyTitleNick(): string {
+    if (this.myNickname) return this.myNickname;
+    const name = this.families[this.currentFamilyIndex]?.name || '';
+    // 后端返回 home.name 为 "zhangsan 的家" 时,剥离 "的家" 后缀作为 fallback
+    const idx = name.indexOf('的家');
+    return idx > 0 ? name.substring(0, idx) : name;
+  }
+
   @Builder
   TopBarBuilder() {
     Row() {
       Row() {
         Column().width(2).height(14).backgroundColor(this.t().gold)
           .borderRadius(1).margin({ right: 8 })
-        Text(this.families[this.currentFamilyIndex]?.name || '智能家居')
-          .fontSize(19).fontWeight(FontWeight.Bold)
-          .fontColor(this.t().textPri).letterSpacing(0.5)
+        // 2026-07-18: 标题改为 nickname + '的家',fallback 到 home.name
+        Row() {
+          Text(this.getFamilyTitleNick())
+            .fontSize(19).fontWeight(FontWeight.Bold)
+            .fontColor(this.t().textPri).letterSpacing(0.5)
+          Text('的家')
+            .fontSize(15).fontWeight(FontWeight.Medium)
+            .fontColor(this.t().textSec).margin({ left: 4 })
+        }
         if (this.families[this.currentFamilyIndex]?.address) {
           Text(this.families[this.currentFamilyIndex].address)
             .fontSize(11).fontColor(this.t().textSec)
@@ -718,7 +746,11 @@ export struct HomePage {
       Row() {
         Stack({ alignContent: Alignment.Center }) {
           Circle().width(46).height(46).fill(this.t().cardDark)
-          Text(this.getRoomEmoji(room.type)).fontSize(22)
+          // 2026-07-18: emoji → SVG,与 RoomManagePage 用户创建时一致
+          Image(this.getRoomIconRes(room.type))
+            .width(28).height(28)
+            .fillColor(this.t().wood)
+            .objectFit(ImageFit.Contain)
         }
         Column() {
           Row() {
@@ -729,10 +761,11 @@ export struct HomePage {
           }
           if (room.envTemp !== undefined) {
             Row() {
-              this.EnvTag(this.getEnvEmoji(room.envTemp!), room.envTemp + '°C')
-              this.EnvTag('💧', room.envHumidity + '%')
+              // 2026-07-18: emoji → SVG,与 RoomDetailPage EnvCard 完全一致
+              this.EnvTag($r('app.media.icon_temperature'), room.envTemp + '°C', '#F2A979')
+              this.EnvTag($r('app.media.icon_humidity'), room.envHumidity + '%', '#1296db')
               if (room.envLight !== undefined) {
-                this.EnvTag('☀️', room.envLight + ' lux')
+                this.EnvTag($r('app.media.icon_environment'), room.envLight + ' lux', '#06a611')
               }
             }.margin({ top: 6 })
           } else {
@@ -757,11 +790,21 @@ export struct HomePage {
 
       Flex({ wrap: FlexWrap.Wrap }) {
         if (this.hasRoomLights(room.id)) {
-          this.QuickActionBtn('💡', this.areRoomLightsAllOn(room.id) ? '灯全关' : '灯全开',
-            this.areRoomLightsAllOn(room.id), this.t().wood,
-            () => { toggleRoomLightsOuter(this, room.id); })
+          // 2026-07-18: emoji → SVG
+          //   灯全开: icon_light2(暖色 #5F9E8C active 版本)
+          //   灯全关: icon_light1(灰色 #bfbfbf inactive 版本)
+          // 注意:ArkUI @Builder 函数体只能写 UI 组件语法,不允许 const 声明,
+          //   isAllOn 必须 inline 到每一个参数里
+          this.QuickActionBtn(
+            this.areRoomLightsAllOn(room.id) ? $r('app.media.icon_light2') : $r('app.media.icon_light1'),
+            this.areRoomLightsAllOn(room.id) ? '灯全关' : '灯全开',
+            this.areRoomLightsAllOn(room.id),
+            this.t().wood,
+            () => { toggleRoomLightsOuter(this, room.id); }
+          )
         }
-        this.QuickActionBtn('📱', '设备', false, this.t().gold,
+        // 2026-07-18: emoji → SVG,"📱 设备" 用 icon_all1 (全部分类图标)
+        this.QuickActionBtn($r('app.media.icon_all1'), '设备', false, this.t().gold,
           () => { setActiveSubTab(this, 1); })
       }
       .width('100%')
@@ -784,21 +827,34 @@ export struct HomePage {
     }
   }
 
-  private getRoomEmoji(type: string): string {
+  // 2026-07-18: 房间类型 → SVG 资源
+  //   与 RoomManagePage 的 roomTypes.iconRes 字段保持同一映射
+  //   key 仅比对主串,容错:老数据/后端脏数据走 icon_Customize
+  private getRoomIconRes(type: string): Resource {
     const t = (type || '').toLowerCase();
-    if (t.indexOf('living') >= 0) return '🛋';
-    if (t.indexOf('bed') >= 0) return '🛏';
-    if (t.indexOf('kitchen') >= 0) return '🍳';
-    if (t.indexOf('study') >= 0 || t.indexOf('office') >= 0) return '📚';
-    if (t.indexOf('bath') >= 0) return '🚿';
-    if (t.indexOf('balcony') >= 0) return '🌿';
-    return '🏠';
+    if (t.indexOf('living') >= 0) return $r('app.media.icon_livingroom');
+    if (t.indexOf('dining') >= 0) return $r('app.media.icon_Restaurant');
+    if (t.indexOf('study') >= 0 || t.indexOf('office') >= 0) return $r('app.media.icon_study');
+    if (t.indexOf('bed') >= 0) return $r('app.media.icon_bedroom');
+    if (t.indexOf('kitchen') >= 0) return $r('app.media.icon_Kitchen');
+    if (t.indexOf('bath') >= 0) return $r('app.media.icon_bathroom');
+    if (t.indexOf('balcony') >= 0) return $r('app.media.icon_balcony');
+    if (t.indexOf('corridor') >= 0) return $r('app.media.icon_corridor');
+    if (t.indexOf('custom') >= 0) return $r('app.media.icon_Customize');
+    return $r('app.media.icon_Customize');
   }
 
+  // 2026-07-18: emoji → SVG
+  //   温度:icon_temperature(暖橙)
+  //   湿度:icon_humidity(蓝)
+  //   光照:icon_environment(绿 —— 项目无 sun 图标, 使用最接近的环境图标)
   @Builder
-  EnvTag(emoji: string, value: string) {
+  EnvTag(iconRes: Resource, value: string, iconColor: string) {
     Row() {
-      Text(emoji).fontSize(11)
+      Image(iconRes)
+        .width(11).height(11)
+        .fillColor(iconColor)
+        .objectFit(ImageFit.Contain)
       Text(value).fontSize(11).fontWeight(FontWeight.Medium)
         .fontColor(this.t().textSec).margin({ left: 3 })
     }
@@ -807,13 +863,21 @@ export struct HomePage {
     .margin({ right: 6 })
   }
 
+  // 2026-07-18: QuickActionBtn 第一参数从 emoji string 改成 SVG Resource,
+  //   fillColor 用主题主色(active) / textSec(inactive) 区分状态
   @Builder
-  QuickActionBtn(icon: string, label: string, isActive: boolean, activeColor: string, onClick: () => void) {
+  QuickActionBtn(iconRes: Resource, label: string, isActive: boolean, activeColor: string, onClick: () => void) {
     Column() {
-      Text(icon).fontSize(16)
-        .width(38).height(38).borderRadius(12)
-        .backgroundColor(isActive ? '#ae8d5a' : '#f0ece3')
-        .textAlign(TextAlign.Center)
+      Stack({ alignContent: Alignment.Center }) {
+        Column()
+          .width(38).height(38).borderRadius(12)
+          .backgroundColor(isActive ? '#ae8d5a' : '#f0ece3')
+        Image(iconRes)
+          .width(20).height(20)
+          .fillColor(isActive ? '#FFFFFF' : this.t().textSec)
+          .objectFit(ImageFit.Contain)
+      }
+      .width(38).height(38)
       Text(label).fontSize(10)
         .fontColor(isActive ? activeColor : this.t().textSec)
         .fontWeight(isActive ? FontWeight.Medium : FontWeight.Normal)
@@ -1074,7 +1138,11 @@ export struct HomePage {
   @Builder
   HomeRoomItem(room: Room) {
     Row() {
-      Text(this.getRoomEmoji(room.type)).fontSize(22)
+      // 2026-07-18: emoji → SVG,与 RoomManagePage 用户创建时一致
+      Image(this.getRoomIconRes(room.type))
+        .width(28).height(28)
+        .fillColor(this.t().wood)
+        .objectFit(ImageFit.Contain)
       Column() {
         Text(room.name).fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.t().textPri)
         Text(room.envTemp !== undefined
@@ -1208,7 +1276,8 @@ export struct HomePage {
 
 // 顶层辅助函数(避免 @Builder 内 `this` 引用问题)
 function openRoomDetailOuter(page: HomePage, room: Room): void {
-  const params = new RoomNavParams(room.id, room.name);
+  // 2026-07-18: 携带 room.type,RoomDetailPage 编辑对话框可预填当前类型
+  const params = new RoomNavParams(room.id, room.name, room.type || '');
   router.pushUrl({
     url: 'pages/RoomDetailPage',
     params: params

@@ -285,7 +285,26 @@ export struct DevicePage {
         .border({ width: 0.5, color: 'rgba(255,255,255,0.25)' })
 
         Text('＋').fontSize(26).fontColor('#FFFFFF').margin({ left: 12 })
-          .onClick(() => { router.pushUrl({ url: 'pages/AddDevicePage' }); })
+          // 2026-07-18: 点击 + 弹出二选一弹窗(手动添加 / 网关检索),取代原来的直接跳转
+          .onClick(() => {
+            promptAction.showDialog({
+              title: '添加设备',
+              message: '选择添加方式',
+              buttons: [
+                { text: '取消', color: this.t().textSec },
+                { text: '手动添加', color: this.t().wood },
+                { text: '网关检索', color: this.t().wood }
+              ]
+            }).then((r) => {
+              if (r.index === 1) {
+                // 手动添加 → 原有 AddDevicePage
+                router.pushUrl({ url: 'pages/AddDevicePage' });
+              } else if (r.index === 2) {
+                // 网关检索 → 新建 GatewayScanDevicePage
+                router.pushUrl({ url: 'pages/GatewayScanDevicePage' });
+              }
+            });
+          })
       }
       .width('100%').padding({ left: 20, right: 20 })
       .alignItems(VerticalAlign.Center)

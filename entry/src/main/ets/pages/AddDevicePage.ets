@@ -198,6 +198,30 @@ struct AddDevicePage {
     }
   }
 
+  // 2026-07-18: 空态兜底 SVG —— 设备类型 / 网关 / 房间 列表为空时也走纯 SVG,不再用 emoji
+  private getDeviceTypeFallbackIcon(): Resource {
+    return $r('app.media.icon_all1');
+  }
+  private getGatewayFallbackIcon(): Resource {
+    return $r('app.media.icon_all1');
+  }
+  private getRoomFallbackIcon(): Resource {
+    return $r('app.media.icon_all1');
+  }
+
+  // 2026-07-18: SVG 选择策略 —— 不论是否选中,都用 icon_*_1 (fill="#bfbfbf" 灰底版)
+  //   由 Image.fillColor 在渲染时统一覆盖为目标色:
+  //     - 选中:#a67c52
+  //     - 未选:#8c7f70
+  //   这样双状态共用同一份资源,无叠色、无二次绘制、零资源浪费。
+  //   ❌ 之前用 colorBlend 在 SVG 上不稳定,会导致 7 个图标全部不可见。
+  //   ✅ fillColor 是 HarmonyOS 专为 SVG path fill 覆盖设计的 (API 7+)。
+  private getTypeIcon(t: DeviceTypeVO, selected: boolean): Resource {
+    const v = deviceTypeVisual(t.id, t.code);
+    // 始终取 *_1(灰底版),实际颜色由外层 Image.fillColor 决定
+    return v.iconOff;
+  }
+
   /** 选中房间(同时同步 roomName) */
   private selectRoom(r: RoomVO) {
     this.roomId = r.id;
@@ -391,7 +415,10 @@ struct AddDevicePage {
       }
       .width('100%').padding({ left: 4, top: 8, bottom: 8 })
       Row() {
-        Text('✨').fontSize(18).margin({ right: 10 })
+        // 2026-07-18: 输入框前缀直接展示 SVG 自身颜色,不再 colorBlend
+        Image($r('app.media.icon_light2'))
+          .width(18).height(18)
+          .margin({ right: 10 })
         TextInput({ placeholder: '例如:客厅主灯', text: this.name })
           .placeholderColor(this.t().woodSoft)
           .fontSize(15).fontColor(this.t().textPri)
@@ -430,7 +457,10 @@ struct AddDevicePage {
         this.SkeletonRow()
       } else if (this.deviceTypes.length === 0) {
         Column() {
-          Text('📦').fontSize(40).opacity(0.5)
+          // 2026-07-18: 空态占位也改为 SVG 图标,整页 0 emoji
+          Image(this.getDeviceTypeFallbackIcon())
+            .width(40).height(40)
+            .opacity(0.5)
           Text('暂无设备类型').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
           Text('请先在管理后台添加').fontSize(12).fontColor(this.t().textTert).margin({ top: 4 })
         }
@@ -438,24 +468,39 @@ struct AddDevicePage {
         .borderRadius(16).backgroundColor(this.t().cardWhite)
         .alignItems(HorizontalAlign.Center)
       } else {
+        // 2026-07-18 第七次修正:7 个设备类型卡片统一白色底色
+        //
+        // 之前状态:
+        //   选中:woodLight 米色底 + wood 描边
+        //   未选:Color.Transparent 透明底
+        //   → 米色/透明视觉不统一,卡片边界不明显
+        //
+        // 现在状态:
+        //   选中:cardWhite 白底 + 1.5px wood 描边 —— 仅靠描边区分选中
+        //   未选:cardWhite 白底 + 无描边
+        //   → 7 个卡片视觉一致,白底使 #a67c52 / #8c7f70 图标显色更纯净
+        //
+        // 修复保留:
+        //   - Image 仍用 .fillColor() 覆盖 SVG path 颜色(colorBlend 不可靠)
+        //   - .objectFit(ImageFit.Contain) 适配 icon_AC1 等非标准 viewBox
         Grid() {
           ForEach(this.deviceTypes, (t: DeviceTypeVO) => {
             GridItem() {
               Column() {
-                Image(this.selectedTypeId === t.id
-                  ? deviceTypeVisual(t.id, t.code).iconOn
-                  : deviceTypeVisual(t.id, t.code).iconOff)
-                  .width(34).height(34).fillColor(this.selectedTypeId === t.id ? this.t().wood : this.t().textSec)
+                Image(this.getTypeIcon(t, this.selectedTypeId === t.id))
+                  .width(34).height(34)
+                  .fillColor(this.selectedTypeId === t.id ? '#a67c52' : '#8c7f70')
+                  .objectFit(ImageFit.Contain)
                 Text(t.name).fontSize(12)
-                  .fontColor(this.selectedTypeId === t.id ? this.t().wood : this.t().textSec)
+                  .fontColor(this.selectedTypeId === t.id ? '#a67c52' : '#8c7f70')
                   .margin({ top: 4 })
               }
               .width('100%').height(78)
               .borderRadius(14)
-              .backgroundColor(this.selectedTypeId === t.id ? this.t().woodLight : this.t().cardWhite)
+              .backgroundColor(this.t().cardWhite)
               .border({
                 width: this.selectedTypeId === t.id ? 1.5 : 0,
-                color: this.t().gold
+                color: this.t().wood
               })
               .justifyContent(FlexAlign.Center)
               .alignItems(HorizontalAlign.Center)
@@ -489,7 +534,10 @@ struct AddDevicePage {
       } else if (this.rooms.length === 0) {
         // 无房间:阻止提交,引导用户先创建
         Column() {
-          Text('🏠').fontSize(40).opacity(0.5)
+          // 2026-07-18: 空态占位改为 SVG
+          Image(this.getRoomFallbackIcon())
+            .width(40).height(40)
+            .opacity(0.5)
           Text('暂无可用房间').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
           Text('请先在「房间管理」中创建房间').fontSize(12).fontColor(this.t().textTert)
             .margin({ top: 4 }).textAlign(TextAlign.Center)
@@ -559,7 +607,10 @@ struct AddDevicePage {
       } else if (this.gateways.length === 0) {
         // 网关为空:阻止提交,引导用户先添加
         Column() {
-          Text('📡').fontSize(40).opacity(0.5)
+          // 2026-07-18: 空态占位改为 SVG 图标
+          Image(this.getGatewayFallbackIcon())
+            .width(40).height(40)
+            .opacity(0.5)
           Text('暂无可用网关').fontSize(13).fontColor(this.t().textSec).margin({ top: 8 })
           Text('设备必须绑定到一个网关才能添加').fontSize(12).fontColor(this.t().textTert)
             .margin({ top: 4 }).textAlign(TextAlign.Center)

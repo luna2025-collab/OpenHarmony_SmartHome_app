@@ -1,6 +1,7 @@
 // api/ApiTypes.ets
 // 公共数据结构:对应后端附录
 // 2026-07-04: SceneDTO 字段变更 roomId → homeId(后端不再需要房间)
+// 2026-07-18: 新增 SceneTypeVO;SceneVO/SceneDTO/SceneUpdateDTO 增加 sceneTypeId 字段
 
 // =============== 用户 ===============
 export interface UserVO {
@@ -151,6 +152,17 @@ export interface GatewayDTO {
   type?: string;
   homeId?: number;
 }
+// 2026-07-18: SceneTypeVO 对应后端 scene_type 表(预置 10 条)
+//   用于「创建场景」页给用户选场景类型(回家/离家/睡眠…)
+export interface SceneTypeVO {
+  id: number;
+  code: string;          // GO_HOME / LEAVE_HOME / SLEEP / WAKE_UP / MOVIE / READING / PARTY / MEETING / ROMANTIC / CUSTOM
+  name: string;          // 中文显示名
+  icon: string;          // emoji
+  sortOrder: number;
+  enabled: boolean;
+}
+
 export interface SceneVO {
   id: number;
   homeId: number;
@@ -158,12 +170,19 @@ export interface SceneVO {
   description: string;
   createTime: string;
   deviceList?: SceneDeviceVO[];
+  // 2026-07-18: 后端场景类型(可空,老数据为 null)
+  sceneTypeId?: number | null;
+  sceneTypeCode?: string | null;
+  sceneTypeName?: string | null;
+  sceneTypeIcon?: string | null;
 }
 // api/ApiTypes.ets
 export interface SceneDTO {
   homeId: number;  // 后端现在需要的字段：家庭ID(原来是 roomId)
   name: string;
   description?: string;
+  // 2026-07-18: 可选,创建场景时携带,后端会按 sceneTypeId 关联类型
+  sceneTypeId?: number;
 }
 
 export interface SceneDeviceVO {
@@ -200,6 +219,80 @@ export interface SceneUpdateDTO {
   name?: string;
   description?: string;
   devices?: SceneDeviceConfigItem[];
+  // 2026-07-18: 编辑场景时也可改类型;不传则后端保留原值
+  sceneTypeId?: number;
+}
+
+
+// =============== 定时场景 ===============
+// 2026-07-17: 与后端 ScheduleSceneController 接口对齐
+//   1) 创建任务与配置设备拆为两步:create 不传 devices,configureDevices 全量覆盖
+//   2) ScheduleSceneVO.list 不返回 device 明细,只返回 deviceCount
+//   3) toggle 接口返回 ScheduleSceneToggleVO
+
+/** 详情接口返回的设备动作项(同 SceneDeviceVO 风格) */
+export interface ScheduleSceneDeviceVO {
+  id: number;
+  scheduleSceneId: number;
+  deviceId: number;
+  deviceName: string;
+  targetStatus: string;
+  sortOrder: number;
+}
+
+/** 列表/详情接口统一使用的 VO */
+export interface ScheduleSceneVO {
+  id: number;
+  homeId: number;
+  name: string;
+  description: string;
+  triggerTime: string;      // HH:mm
+  period: string;           // 每天 / 工作日 / 周末 / 单次 / 自定义
+  periodDays: string | null; // 自定义周期时为 "1,3,5" 等
+  deviceCount: number;
+  enabled: boolean;
+  createTime: string;
+  // 详情接口才会有 deviceList
+  deviceList?: ScheduleSceneDeviceVO[];
+}
+
+/** 切换启停响应 */
+export interface ScheduleSceneToggleVO {
+  id: number;
+  enabled: boolean;
+}
+
+/** 创建立步:基本信息,不包含设备 */
+export interface ScheduleSceneDTO {
+  homeId: number;
+  name: string;
+  description?: string;
+  triggerTime: string;
+  period: string;
+  periodDays?: string;
+  enabled?: boolean;
+}
+
+/** 更新基础字段 */
+export interface ScheduleSceneUpdateDTO {
+  name?: string;
+  description?: string;
+  triggerTime?: string;
+  period?: string;
+  periodDays?: string;
+  enabled?: boolean;
+}
+
+/** 配置设备一步:独立设备动作项 */
+export interface ScheduleSceneDeviceItem {
+  deviceId: number;
+  targetStatus: 'on' | 'off' | 'warm' | 'cold' | 'auto';
+  sortOrder?: number;
+}
+
+/** 配置设备请求体 */
+export interface ScheduleSceneConfigureDTO {
+  devices: ScheduleSceneDeviceItem[];
 }
 
 

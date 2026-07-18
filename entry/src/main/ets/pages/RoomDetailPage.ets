@@ -10,10 +10,26 @@ import { DeviceVO, DeviceTypeVO, EnvironmentDataVO } from '../api/ApiTypes';
 import { RoomAddDeviceNavParams, EditDeviceNavParams, DeviceControlNavParams } from '../common/NavParams';
 import { friendlyErrorMessage } from '../common/NetState';
 import { emitDeviceChanged } from '../common/DeviceEvents';
+import { emitRoomChanged } from '../common/RoomEvents';
 
 interface RoomDetailParams {
   roomId?: number;
   roomName?: string;
+  type?: string;  // 2026-07-18: 从 HomePage / RoomManagePage 传入的当前房间类型,支持编辑后回写
+}
+
+// 2026-07-18: 房间类型选项(SVG 资源),与 RoomManagePage / HomePage / AddRoomPage 共用同一份映射
+interface RoomTypeOption {
+  key: string;
+  label: string;
+  iconRes: Resource;
+  group: string;
+}
+
+interface RoomTypeGroup {
+  key: string;
+  label: string;
+  types: RoomTypeOption[];
 }
 
 interface EnvState {
@@ -33,10 +49,13 @@ struct RoomDetailPage {
   @State devices: DeviceVO[] = [];
   @State env: EnvState = { temperature: 0, humidity: 0, light: 0 };
   @State isLoading: boolean = true;
+  // 2026-07-18: 当前房间类型(从路由参数读入,被 HomePage / RoomManagePage 传入)
+  @State roomType: string = '';
   // 编辑模式
   @State showEditDialog: boolean = false;
   @State editName: string = '';
   @State editFocus: boolean = false;
+  @State editType: string = 'living_room';
   @State isSaving: boolean = false;
   // 类型映射
   private typeMap: Map<string, string> = new Map();
@@ -44,11 +63,39 @@ struct RoomDetailPage {
   private deviceApi = new DeviceApi();
   private deviceTypeApi = new DeviceTypeApi();
 
+  // 2026-07-18: 房间类型选项(SVG 资源),与 RoomManagePage / HomePage / AddRoomPage 共用同一份映射
+  private readonly roomTypes: RoomTypeOption[] = [
+    { key: 'living_room', label: '客厅',   iconRes: $r('app.media.icon_livingroom'), group: '起居' },
+    { key: 'dining_room', label: '餐厅',   iconRes: $r('app.media.icon_Restaurant'), group: '起居' },
+    { key: 'study',       label: '书房',   iconRes: $r('app.media.icon_study'),       group: '起居' },
+    { key: 'bedroom',     label: '卧室',   iconRes: $r('app.media.icon_bedroom'),     group: '私域' },
+    { key: 'bathroom',    label: '浴室',   iconRes: $r('app.media.icon_bathroom'),    group: '私域' },
+    { key: 'kitchen',     label: '厨房',   iconRes: $r('app.media.icon_Kitchen'),     group: '功能' },
+    { key: 'balcony',     label: '阳台',   iconRes: $r('app.media.icon_balcony'),     group: '功能' },
+    { key: 'corridor',    label: '走廊',   iconRes: $r('app.media.icon_corridor'),    group: '功能' },
+    { key: 'custom',      label: '自定义', iconRes: $r('app.media.icon_Customize'),   group: '其他' }
+  ];
+
+  // 类型分组(用于分组渲染),在 aboutToAppear 中填充一次
+  private readonly typeGroups: RoomTypeGroup[] = [
+    { key: '起居', label: '起居', types: [] },
+    { key: '私域', label: '私域', types: [] },
+    { key: '功能', label: '功能', types: [] },
+    { key: '其他', label: '其他', types: [] }
+  ];
+
   aboutToAppear() {
+    // 2026-07-18: 构造房间类型分组(只构造一次)
+    for (let i = 0; i < this.typeGroups.length; i++) {
+      const g = this.typeGroups[i];
+      g.types = this.roomTypes.filter(t => t.group === g.key);
+    }
     const params = router.getParams() as RoomDetailParams | undefined;
     if (params) {
       this.roomId = Number(params.roomId) || 0;
       this.roomName = String(params.roomName ?? '房间');
+      // 2026-07-18: 从路由参数读取当前房间类型,支持编辑后回写
+      this.roomType = String(params.type ?? '');
     }
     this.loadAll();
   }
@@ -169,10 +216,35 @@ struct RoomDetailPage {
 
   private openEditDialog() {
     this.editName = this.roomName;
+    // 2026-07-18: 编辑对话框也携带当前类型,默认回退 living_room
+    this.editType = this.roomType || 'living_room';
     this.showEditDialog = true;
   }
 
-  private async saveRoomName() {
+  /** 2026-07-18: 编辑类型选择 */
+  private selectType(key: string) {
+    this.editType = key;
+    // 选择后若名称为空,自动填入类型默认名
+    if (!this.editName.trim()) {
+      const t = this.roomTypes.find(x => x.key === key);
+      if (t) this.editName = t.label;
+    }
+  }
+
+  /** 当前 type 对应的 SVG 资源(找不到走自定义) */
+  private getRoomIconRes(type: string): Resource {
+    const t = this.roomTypes.find(x => x.key === type);
+    return t ? t.iconRes : $r('app.media.icon_Customize');
+  }
+
+  /** 当前 type 对应的中文标签 */
+  private getRoomTypeLabel(type: string): string {
+    const t = this.roomTypes.find(x => x.key === type);
+    return t ? t.label : '自定义';
+  }
+
+  // 2026-07-18: 保存方法同时写入 name + type,通知主页刷新图标
+  private async saveRoom() {
     const name = this.editName.trim();
     if (!name) {
       promptAction.showToast({ message: '名称不能为空' });
@@ -180,13 +252,16 @@ struct RoomDetailPage {
     }
     this.isSaving = true;
     try {
-      await this.roomApi.update(this.roomId, { name });
+      await this.roomApi.update(this.roomId, { name, type: this.editType });
       // 实时更新本地状态
       this.roomName = name;
+      this.roomType = this.editType;
       this.showEditDialog = false;
       // 重新从后端拉取最新数据,确保一致性
       await this.loadAll();
       promptAction.showToast({ message: '已保存' });
+      // 2026-07-18: 通知 HomePage / RoomManagePage 等订阅者刷新主页图标
+      emitRoomChanged();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       promptAction.showToast({ message: msg });
@@ -258,14 +333,18 @@ struct RoomDetailPage {
     .backgroundColor(this.t().cardWhite)
   }
 
+  // 2026-07-18: emoji → SVG
+  //   温度:icon_temperature(温度计, 暖橙)
+  //   湿度:icon_humidity(水滴, 蓝)
+  //   光照:icon_environment(环境, 绿叶 —— 项目里没有 sun 图标, 用最接近环境语义的资源)
   @Builder
   EnvCardBuilder() {
     Row() {
-      this.EnvItem('🌡️', this.formatTemp(this.env.temperature), '温度')
+      this.EnvItem($r('app.media.icon_temperature'), this.formatTemp(this.env.temperature), '温度', '#F2A979')
       this.EnvDivider()
-      this.EnvItem('💧', this.formatPercent(this.env.humidity), '湿度')
+      this.EnvItem($r('app.media.icon_humidity'), this.formatPercent(this.env.humidity), '湿度', '#1296db')
       this.EnvDivider()
-      this.EnvItem('☀️', this.formatLight(this.env.light), '光照')
+      this.EnvItem($r('app.media.icon_environment'), this.formatLight(this.env.light), '光照', '#06a611')
     }
     .width('92%').height(110)
     .borderRadius(20)
@@ -293,10 +372,15 @@ struct RoomDetailPage {
     return v.toString();
   }
 
+  // 2026-07-18: emoji → SVG,fillColor 用 SVG 自带色相而非主题主色,
+  //   让温度橙/湿度蓝/光照绿在视觉上一眼可分辨
   @Builder
-  EnvItem(emoji: string, value: string, label: string) {
+  EnvItem(iconRes: Resource, value: string, label: string, fillColor: string) {
     Column() {
-      Text(emoji).fontSize(20)
+      Image(iconRes)
+        .width(26).height(26)
+        .fillColor(fillColor)
+        .objectFit(ImageFit.Contain)
       Text(value).fontSize(20).fontWeight(FontWeight.Bold)
         .fontColor(this.t().textPri).margin({ top: 6 })
       Text(label).fontSize(11).fontColor(this.t().textSec).margin({ top: 2 })
@@ -436,6 +520,7 @@ struct RoomDetailPage {
       .onClick(() => { this.deleteRoom(); })
   }
 
+  // 2026-07-18: 编辑房间对话框,新增「房间类型」选择,编辑后主页图标随类型更新
   @Builder
   EditDialogBuilder() {
     Stack({ alignContent: Alignment.Center }) {
@@ -443,21 +528,110 @@ struct RoomDetailPage {
         .backgroundColor('rgba(0,0,0,0.45)')
         .onClick(() => { this.showEditDialog = false; })
       Column() {
-        Text('编辑房间').fontSize(17).fontWeight(FontWeight.Bold)
-          .fontColor(this.t().textPri).width('100%')
-          .padding({ left: 20, right: 20, top: 20, bottom: 12 })
+        // ===== 标题栏 =====
+        Row() {
+          Text('编辑房间').fontSize(17).fontWeight(FontWeight.Bold)
+            .fontColor(this.t().textPri).layoutWeight(1)
+          Text('✕').fontSize(20).fontColor(this.t().textSec).padding({ left: 8 })
+            .onClick(() => { this.showEditDialog = false; })
+        }
+        .width('100%').padding({ left: 20, right: 16, top: 18, bottom: 8 })
+
+        // ===== 房间预览卡片(显示当前选中的类型)=====
+        Row() {
+          Stack({ alignContent: Alignment.Center }) {
+            Circle().width(56).height(56).fill(this.t().woodLight)
+            Image(this.getRoomIconRes(this.editType))
+              .width(34).height(34)
+              .fillColor('#A65C2C')
+              .objectFit(ImageFit.Contain)
+          }
+          Column() {
+            Text(this.editName.trim() || '未命名房间')
+              .fontSize(16).fontWeight(FontWeight.Medium)
+              .fontColor(this.editName.trim() ? this.t().textPri : this.t().textTert)
+              .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(this.getRoomTypeLabel(this.editType))
+              .fontSize(12).fontColor(this.t().textSec).margin({ top: 4 })
+          }
+          .alignItems(HorizontalAlign.Start).margin({ left: 14 }).layoutWeight(1)
+        }
+        .width('92%').padding({ left: 14, right: 14, top: 12, bottom: 12 })
+        .borderRadius(14).backgroundColor(this.t().inputBg)
+        .margin({ left: 20, right: 20, top: 4, bottom: 12 })
+
+        // ===== 房间名称输入 =====
         Row() {
           TextInput({ text: this.editName, placeholder: '请输入房间名' })
             .fontSize(15).fontColor(this.t().textPri)
             .layoutWeight(1).height(44)
-            .backgroundColor(this.t().inputBg).borderRadius(10)
+            .backgroundColor(this.t().inputBg).borderRadius(8)
             .padding({ left: 12, right: 12 })
             .border({ width: this.editFocus ? 1 : 0, color: this.t().gold })
             .onChange((v: string) => { this.editName = v; })
             .onFocus(() => { this.editFocus = true; })
             .onBlur(() => { this.editFocus = false; })
         }
-        .padding({ left: 20, right: 20 })
+        .width('100%').padding({ left: 20, right: 20 })
+
+        // ===== 房间类型选择(分组渲染)=====
+        Column() {
+          Text('房间类型').fontSize(13).fontColor(this.t().textSec)
+            .width('100%').padding({ left: 20, top: 16, bottom: 8 })
+
+          List() {
+            ForEach(this.typeGroups, (g: RoomTypeGroup) => {
+              ListItem() {
+                Column() {
+                  // 分组标题
+                  Row() {
+                    Text(g.label).fontSize(12).fontColor(this.t().textTert).letterSpacing(1)
+                    Column().layoutWeight(1).height(0.5).backgroundColor(this.t().border)
+                      .margin({ left: 8 })
+                  }
+                  .width('100%').padding({ top: 4, bottom: 8 })
+
+                  // 类型网格(图标 + 文字)
+                  Grid() {
+                    ForEach(g.types, (t: RoomTypeOption) => {
+                      GridItem() {
+                        Column() {
+                          Image(t.iconRes)
+                            .width(26).height(26)
+                            .fillColor(this.editType === t.key ? '#a67c52' : '#8c7f70')
+                            .objectFit(ImageFit.Contain)
+                          Text(t.label).fontSize(11)
+                            .fontColor(this.editType === t.key ? this.t().wood : this.t().textSec)
+                            .margin({ top: 4 })
+                        }
+                        .width('100%').height(64)
+                        .borderRadius(12)
+                        .backgroundColor(this.editType === t.key ? this.t().cardWhite : this.t().inputBg)
+                        .border({
+                          width: this.editType === t.key ? 1.5 : 0,
+                          color: this.t().gold
+                        })
+                        .justifyContent(FlexAlign.Center)
+                        .alignItems(HorizontalAlign.Center)
+                        .onClick(() => { this.selectType(t.key); })
+                      }
+                    }, (t: RoomTypeOption) => t.key)
+                  }
+                  .columnsTemplate('1fr 1fr 1fr 1fr 1fr')
+                  .columnsGap(8).rowsGap(8)
+                }
+                .width('100%')
+              }
+            }, (g: RoomTypeGroup) => g.key)
+          }
+          .width('100%')
+          .padding({ left: 20, right: 20 })
+          .scrollBar(BarState.Off)
+          .height(340) // 限制弹窗内类型区高度,避免过高
+        }
+        .width('100%')
+
+        // ===== 底部按钮 =====
         Row() {
           Button('取消')
             .height(44).layoutWeight(1)
@@ -472,11 +646,12 @@ struct RoomDetailPage {
             .borderRadius(22)
             .margin({ left: 12 })
             .enabled(!this.isSaving)
-            .onClick(() => { this.saveRoomName(); })
+            .onClick(() => { this.saveRoom(); })
         }
-        .width('100%').padding({ left: 20, right: 20, top: 16, bottom: 20 })
+        .width('100%').padding({ left: 20, right: 20, top: 18, bottom: 20 })
       }
-      .width('88%').borderRadius(20).backgroundColor(this.t().cardWhite)
+      .width('90%').borderRadius(20).backgroundColor(this.t().cardWhite)
+      .shadow({ radius: 24, color: 'rgba(0,0,0,0.18)', offsetX: 0, offsetY: 8 })
     }
     .width('100%').height('100%').position({ x: 0, y: 0 })
   }
